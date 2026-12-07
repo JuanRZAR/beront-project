@@ -80,6 +80,8 @@ conservados; no se abrió WhatsApp ni se envió ningún mensaje.
 Se conecta el carrito aprobado en catálogos y fichas con la cotización existente del backend.
 El propietario autoriza temporalmente solicitudes sin cantidades de inventario: configuración
 `CART_REQUIRES_STOCK=false`, con validación de publicación, actividad y agotado manual vigente.
+Desde el 7 de diciembre de 2026 la variable también decide si los perfumes completos con 0
+unidades se muestran (`false`) o se ocultan (`true`); los marcados agotados se ocultan siempre.
 La validación estricta sigue siendo el valor predeterminado y se conserva para checkout y pedidos.
 El número se guarda mediante CommerceService, con auditoría, como `593939237376`; se conservan
 los términos. No hay migraciones, dependencias nuevas ni cambios de inventario.

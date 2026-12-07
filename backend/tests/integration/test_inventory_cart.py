@@ -9,6 +9,8 @@ from sqlalchemy import text
 from beront.app import create_app
 from beront.modules.cart.infrastructure.whatsapp import WhatsAppLinkBuilder
 
+PASSWORD = "Temporary test password 12345"
+
 
 @pytest.fixture
 def open_stock_client(settings, sample, app, admin):
@@ -101,6 +103,52 @@ def test_open_stock_cart_still_blocks_unavailable_products(
     )
     assert response.status_code == 409
     assert response.json["error"]["details"][0]["code"] == "UNAVAILABLE_PRODUCT"
+
+
+def test_full_bottle_visibility_follows_cart_requires_stock(
+    open_stock_client, client, app, admin, sample
+):
+    product, variants = sample
+
+    def shows_bottle(http):
+        detail = http.get("/api/v1/catalog/products/" + product.slug).json["data"]
+        listed = http.get("/api/v1/catalog/products?kind=full_bottle").json["data"]
+        volumes = http.get("/api/v1/catalog/facets").json["data"]["volumes_ml"]
+        flags = (
+            any(v["id"] == str(variants[2].id) for v in detail["variants"]),
+            any(row["id"] == str(product.id) for row in listed),
+            "100.00" in volumes,
+        )
+        assert len(set(flags)) == 1, flags
+        return flags[0]
+
+    assert not shows_bottle(client)
+    assert shows_bottle(open_stock_client)
+    detail = open_stock_client.get("/api/v1/catalog/products/" + product.slug).json["data"]
+    assert next(v for v in detail["variants"] if v["id"] == str(variants[2].id))["available"]
+    app.extensions["beront"].catalog.update_variant(
+        variants[2].id, {"version": variants[2].version, "sold_out": True}, admin.id
+    )
+    assert not shows_bottle(open_stock_client)
+
+
+@pytest.mark.parametrize("require_stock", [True, False])
+def test_inventory_sheets_report_store_stock_mode(settings, admin, require_stock):
+    application = create_app(replace(settings, cart_requires_stock=require_stock))
+    try:
+        http = application.test_client()
+        token = http.get("/api/v1/auth/csrf").json["data"]["csrf_token"]
+        login = http.post(
+            "/api/v1/auth/login",
+            json={"username": admin.username, "password": PASSWORD},
+            headers={"X-CSRFToken": token},
+        )
+        assert login.status_code == 200, login.json
+        response = http.get("/api/v1/admin/inventory/products")
+        assert response.status_code == 200, response.json
+        assert response.json["meta"] == {"store_requires_stock": require_stock}
+    finally:
+        application.extensions["beront"].engine.dispose()
 
 
 def test_whatsapp_cart_summary_recalculates_quantities_and_removals_without_reserving_stock(

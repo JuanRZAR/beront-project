@@ -36,8 +36,11 @@ try {
     option("usages"),
     option("profiles"),
   ]);
+  const sheetsMeta = sheets.meta as
+    { store_requires_stock?: boolean } | undefined;
   boot = {
     sheets: sheets.data,
+    storeRequiresStock: sheetsMeta?.store_requires_stock !== false,
     brands: brands.data,
     categories: categories.data,
     audiences: audiences.data,

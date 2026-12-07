@@ -1,5 +1,16 @@
 # Aprobaciones de diseño
 
+## Avisos de Inventario según CART_REQUIRES_STOCK — aprobado, 7 de diciembre de 2026
+
+El propietario aprueba que la visibilidad de perfumes completos dependa de
+`CART_REQUIRES_STOCK` (regla en `docs/ARCHITECTURE.md`, 7 de diciembre de 2026) y que la ficha
+de Inventario lo refleje con un ajuste de texto en la vista R05 ya aprobada, sin cambios de
+estructura ni estilos. Con `true` se conservan todos los avisos. Con `false` no se muestran
+«Sin unidades: no se muestra en la tienda hasta reponer», «Empieza con 0 unidades…», «La
+reserva no alcanza…» ni «Ninguna medida de perfume completo está a la vista» por falta de
+unidades; el aviso de agotado manual se mantiene. Sustituye la decisión para la tienda del
+20 de noviembre de 2026 registrada en «Inventario del panel R03».
+
 ## «Agotado» en rojo R01, variante D — aprobada, 6 de diciembre de 2026
 
 El propietario pide que la etiqueta de agotado resalte más y se mezcle con rojo. Revisa tres
@@ -389,7 +400,8 @@ Construido sobre la aplicación real, primero el backend y luego la vista:
   y `PUT /admin/inventory/products/{id}` (contrato en `docs/ARCHITECTURE.md`). Guardado «todo o
   nada» en una unidad de trabajo con versiones, motivo obligatorio y clave de operación; sin
   funciones SQL ni migraciones nuevas. Catálogo público: perfumes completos sin unidades o
-  agotados ocultos. Pruebas: 9 nuevas de la ficha y ajustes de 4 existentes al cambio de regla.
+  agotados ocultos (sustituido el 7 de diciembre de 2026: sin unidades solo con
+  `CART_REQUIRES_STOCK=true`). Pruebas: 9 nuevas de la ficha y ajustes de 4 existentes al cambio de regla.
 - Frontend: `pages/[locale]/admin/inventory.astro`, `features/admin/inventory.ts`,
   `shared/i18n/inventory.ts` y `shared/styles/admin-inventory.css` (clases `inv-` derivadas del
   prototipo aprobado). `AdminLayout` acepta `theme="dark"` solo para esta vista. Las fotos se
@@ -487,7 +499,8 @@ cotizaciones anteriores referencian esas presentaciones.
 - Decisiones del propietario para la tienda: una medida de perfume completo con 0 unidades
   o con marca manual de agotado no se muestra; si no queda ninguna, el perfume sale de
   Perfumes completos y sigue en decants si los tiene. Reaparece al reponer o quitar la marca.
-  Los decants agotados siguen visibles con la etiqueta «Agotado».
+  Los decants agotados siguen visibles con la etiqueta «Agotado». Sustituido el 7 de diciembre
+  de 2026: ocultar por 0 unidades solo aplica con `CART_REQUIRES_STOCK=true`.
 - La ficha avisa en Existencias y Presentaciones cuando una medida de perfume completo no se
   verá en la tienda, y cuando el perfume no tendrá ninguna a la vista.
 

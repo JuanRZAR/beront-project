@@ -57,8 +57,10 @@ def make_blueprint():
     @require_permission("inventory:read")
     @require_permission("catalog:read_private")
     def sheets():
+        services = current_app.extensions["beront"]
         return {
-            "data": [sheet_data(item) for item in current_app.extensions["beront"].sheets.listing()]
+            "data": [sheet_data(item) for item in services.sheets.listing()],
+            "meta": {"store_requires_stock": services.queries.require_stock},
         }
 
     @bp.post("/products")

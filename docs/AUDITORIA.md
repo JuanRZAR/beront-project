@@ -1,3 +1,15 @@
+# Perfumes completos ocultos en producción — 7 de diciembre de 2026
+
+Estado: corregido y verificado en local con base y servidores temporales; la comprobación del
+catálogo usó la API del backend del propietario solo en lectura.
+
+| ID | Gravedad | Fallo | Corrección y evidencia |
+|---|---|---|---|
+| AUD-16 | Alta | Tras integrar R05, producción (`CART_REQUIRES_STOCK=false`) dejó de mostrar los perfumes completos sin unidades: `_hidden_bottles` los ocultaba sin consultar la variable. En local la API pública listaba 1 perfume completo frente a 128 con decants. La regla de ARCHITECTURE contradecía la de `CART_REQUIRES_STOCK`. | `CatalogQueryFacade._hidden_bottles` usa `require_stock`: con `false` solo oculta las marcadas agotadas. `GET /admin/inventory/products` devuelve `meta.store_requires_stock` y el panel condiciona sus avisos. Pruebas `test_full_bottle_visibility_follows_cart_requires_stock` y `test_inventory_sheets_report_store_stock_mode`. Documentos sincronizados. |
+
+AUD-11 queda sin efecto: la semilla del modo WhatsApp ya no necesita asignar una unidad al
+perfume completo.
+
 # Pruebas por equipos y perspectivas — 6 de diciembre de 2026
 
 Estado: corregido y verificado en local, contra la compilación de producción del frontend
@@ -117,7 +129,7 @@ se comprobó en el código o con una prueba antes de corregirlo.
 | AUD-08 | Baja | Una búsqueda antigua de la biblioteca de fotos podía sustituir los resultados de la última. | Se descarta toda respuesta que no sea la de la última búsqueda. |
 | AUD-09 | Baja | Un perfume sin texto alternativo de origen mostraba el aviso de cambios sin guardar sin haber editado nada. | Solo cuentan los campos inválidos nuevos respecto a los datos del servidor. |
 | AUD-10 | Media | En `/es/admin/orders` a 320 px, «Siguiente» desbordaba 8 px; la prueba fallaba de forma intermitente porque medía antes de cargar los pedidos. | `.media-pager` admite salto de línea; la prueba espera a que terminen las peticiones. |
-| AUD-11 | Media | En el modo WhatsApp, tres pruebas fallaban en los tres motores: la semilla creaba un perfume completo sin unidades, que R05 oculta. | La semilla del modo WhatsApp le asigna 1 unidad. |
+| AUD-11 | Media | En el modo WhatsApp, tres pruebas fallaban en los tres motores: la semilla creaba un perfume completo sin unidades, que R05 oculta. | La semilla del modo WhatsApp le asigna 1 unidad (retirado el 7 de diciembre de 2026, ver AUD-16). |
 | AUD-12 | Alta (herramientas) | `minimatch` 11.0.1, fijado en `overrides`, tenía dos avisos de seguridad (alto y moderado). | Se fija 11.0.9; `bun.lock` actualizado. |
 
 ## Pendientes conocidos (no corregidos)
