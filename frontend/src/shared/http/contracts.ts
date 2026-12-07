@@ -138,6 +138,9 @@ export interface Quote {
   total: string;
   whatsapp_url: string | null;
   configuration_error: string | null;
+  decant_subtotal: string;
+  decant_minimum: string;
+  decant_shortfall: string;
 }
 export interface StockLabel {
   product_id: string | null;

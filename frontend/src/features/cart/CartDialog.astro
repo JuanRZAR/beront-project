@@ -33,6 +33,33 @@ const t = translate(locale);
       <span>{t("productsTotal")}</span>
       <strong id="cart-total">—</strong>
     </div>
+    <div id="decant-minimum" class="decant-minimum" hidden>
+      <div class="decant-minimum-head">
+        <span id="decant-minimum-label"></span>
+        <strong>
+          <span id="decant-minimum-met" class="decant-minimum-met" hidden>
+            <Icon name="check" />
+            {t("decantMet")}
+          </span>
+          <span id="decant-minimum-missing"></span>
+        </strong>
+      </div>
+      <div
+        id="decant-minimum-meter"
+        class="decant-minimum-meter"
+        role="progressbar"
+        aria-label={t("decantMeterName")}
+        aria-valuemin="0"
+      >
+        <span></span>
+      </div>
+      <p
+        id="decant-minimum-message"
+        class="decant-minimum-message"
+        tabindex="-1"
+        hidden
+      ></p>
+    </div>
     <p class="hint">{t("shippingNotIncluded")}</p>
     {!catalogOnly && (
       <a

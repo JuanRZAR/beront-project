@@ -66,13 +66,32 @@ test("el catálogo permite agregar, ajustar y quitar productos y preparar WhatsA
       body: "<title>WhatsApp interceptado en prueba local</title>",
     });
   });
+  await expect(page.locator("#decant-minimum-label")).toHaveText(
+    "Decants: $12.50 of $15.00",
+  );
+  await expect(page.locator("#decant-minimum-missing")).toHaveText(
+    "$2.50 to go",
+  );
+  await page.locator("#continue-whatsapp").click();
+  const message = page.locator("#decant-minimum-message");
+  await expect(message).toBeVisible();
+  await expect(message).toBeFocused();
+  await expect(message).toContainText("add $2.50 more in decants");
+  await expect(message).toContainText(
+    "shipping is not included and does not count toward it",
+  );
+  expect(destination).toBe("");
+  await expect(page).toHaveURL(/\/en\/$/);
+  await page.locator('#cart-items [data-step="1"]').click();
+  await expect(page.locator("#cart-total")).toHaveText("$25.00");
+  await expect(page.locator("#decant-minimum-met")).toBeVisible();
+  await expect(message).toBeHidden();
   await page.locator("#continue-whatsapp").click();
   await expect(page).toHaveURL(/^https:\/\/wa.me\/593939237376\?/);
   const link = new URL(destination);
   expect(link.searchParams.get("text")).toContain(
-    "*1. Casa E2E — Perfume E2E*\nPresentation: Decant · 5 ml\nQuantity: 1\nUnit price: USD 12.50\nSubtotal: USD 12.50\n\n*Total: USD 12.50*",
+    "*1. Casa E2E — Perfume E2E*\nPresentation: Decant · 5 ml\nQuantity: 2\nUnit price: USD 12.50\nSubtotal: USD 25.00\n\n*Total: USD 25.00*",
   );
-  expect(link.searchParams.get("text")).toContain("Total: USD 12.50");
   expect(link.searchParams.get("text")).toContain(
     "Availability and shipping to be confirmed.",
   );
@@ -198,4 +217,156 @@ test("una foto que falla se indica sin sustituir un perfume completo por un deca
   );
   await expect(page.locator(".cart-product-photo")).toHaveCount(0);
   await expect(page.locator("#cart-items .mini-vial")).toHaveCount(0);
+});
+
+test("en modo solo catálogo el menú ofrece Iniciar sesión para entrar al panel", async ({
+  page,
+}) => {
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/es/");
+    await page.locator("#main-menu-toggle").click();
+    const menu = page.locator("#main-menu-dialog");
+    const access = menu.getByRole("link", { name: "Iniciar sesión" });
+    await expect(access).toBeVisible();
+    await expect(access).toHaveAttribute("href", "/es/admin/login");
+    await expect(menu.locator("[data-menu-permission]:visible")).toHaveCount(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.goto("/en/");
+  await page.locator("#main-menu-toggle").click();
+  await expect(
+    page.locator("#main-menu-dialog").getByRole("link", { name: "Sign in" }),
+  ).toBeVisible();
+});
+
+test.describe("pedido mínimo de decants", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("el aviso aparece hasta aceptarlo y cancelar no lo recuerda", async ({
+    page,
+  }) => {
+    const notice = page.locator("#decant-minimum-notice");
+    await page.goto("/es/catalog/decants");
+    await expect(notice).toBeVisible();
+    await expect(notice.locator("h2")).toHaveText(
+      "Pedido mínimo de $15 en decants",
+    );
+    await expect(notice.locator("h2")).toBeFocused();
+    await expect(notice).toContainText("sin contar el envío");
+    await notice.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await expect(notice).toBeHidden();
+    await page.reload();
+    await expect(notice).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(notice).toBeHidden();
+    expect(
+      await page.evaluate(() =>
+        localStorage.getItem("beront.decantMinimum.v1"),
+      ),
+    ).toBeNull();
+    await page.goto("/en/catalog/decants");
+    await expect(notice.locator("h2")).toHaveText(
+      "$15 minimum order for decants",
+    );
+    await notice
+      .getByRole("button", { name: "Got it, I agree", exact: true })
+      .click();
+    await expect(notice).toBeHidden();
+    await expect(page.locator("#main")).toBeFocused();
+    await page.reload();
+    await expect(page.locator(".studio-card").first()).toBeVisible();
+    await expect(notice).toBeHidden();
+    await page.goto("/es/catalog/full-bottles");
+    await expect(page.locator("#decant-minimum-notice")).toHaveCount(0);
+  });
+
+  test("con teclado, elegir un perfume lleva el foco a sus mililitros", async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("beront.decantMinimum.v1", "accepted"),
+    );
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/es/catalog/decants");
+    await page.locator(".studio-card").first().focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.locator("[data-sizes] button[aria-pressed=true]"),
+    ).toBeFocused();
+    await page.locator(".studio-card").first().click();
+    await expect(
+      page.locator("[data-sizes] button[aria-pressed=true]"),
+    ).not.toBeFocused();
+  });
+
+  test("el aviso cabe en los rangos de pantalla con texto grande", async ({
+    page,
+  }) => {
+    for (const width of [320, 390, 768, 1024, 1440, 1920, 3840]) {
+      await page.setViewportSize({ width, height: width < 600 ? 740 : 900 });
+      for (const text of ["", "xlarge"]) {
+        await page.addInitScript((size) => {
+          localStorage.setItem(
+            "beront.a11y.v1",
+            JSON.stringify(size ? { text: size } : {}),
+          );
+        }, text);
+        await page.goto("/es/catalog/decants");
+        const notice = page.locator("#decant-minimum-notice");
+        await expect(notice).toBeVisible();
+        const box = await notice.evaluate((dialog) => {
+          const rect = dialog.getBoundingClientRect();
+          return {
+            left: rect.left,
+            right: rect.right,
+            width: innerWidth,
+            overflow:
+              document.documentElement.scrollWidth > innerWidth + 1 ||
+              dialog.scrollWidth > dialog.clientWidth + 1,
+          };
+        });
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(box.width);
+        expect(box.overflow).toBe(false);
+        for (const button of await notice.locator("button").all()) {
+          await button.scrollIntoViewIfNeeded();
+          const size = await button.boundingBox();
+          expect(size!.height).toBeGreaterThanOrEqual(44);
+        }
+      }
+    }
+  });
+
+  test("un perfume completo no cubre el mínimo de decants", async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("beront.decantMinimum.v1", "accepted"),
+    );
+    await page.goto("/es/products/perfume-e2e");
+    await page.locator("#add-to-cart").click();
+    await page.keyboard.press("Escape");
+    await page.goto("/es/products/perfume-e2e?kind=full_bottle");
+    await page.locator("#add-to-cart").click();
+    await expect(page.locator("#cart-total")).toHaveText("$132.50");
+    await expect(page.locator("#decant-minimum-label")).toHaveText(
+      "Decants: $12.50 de $15.00",
+    );
+    await page.locator("#continue-whatsapp").click();
+    await expect(page.locator("#decant-minimum-message")).toContainText(
+      "El pedido mínimo no se ajusta",
+    );
+    await expect(page).toHaveURL(/perfume-e2e/);
+    await page
+      .locator(".cart-row")
+      .filter({ hasText: "Decant" })
+      .locator(".remove-item")
+      .click();
+    await expect(page.locator("#cart-total")).toHaveText("$120.00");
+    await expect(page.locator("#decant-minimum")).toBeHidden();
+    await expect(page.locator("#continue-whatsapp")).toBeEnabled();
+  });
 });

@@ -32,7 +32,7 @@ def make_blueprint():
             raise DomainError("VALIDATION_ERROR", "Adjunta una fotografía en el campo file.")
         fields = MediaUpload.model_validate(request.form.to_dict()).model_dump()
         asset, created = current_app.extensions["beront"].media.upload(
-            request.files["file"].stream, fields["name"], g.admin.id, g.request_id
+            request.files["file"].stream, fields["name"], g.admin.id, g.request_id, bottle=True
         )
         return {"data": asset_data(asset)}, 201 if created else 200
 

@@ -17,7 +17,21 @@ export default defineConfig({
     ["list"],
     ["json", { outputFile: `${outputDir}/application-report.json` }],
   ],
-  use: { baseURL, trace: "retain-on-failure" },
+  use: {
+    baseURL,
+    trace: "retain-on-failure",
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: new URL(baseURL).origin,
+          localStorage: [
+            { name: "beront.decantMinimum.v1", value: "accepted" },
+          ],
+        },
+      ],
+    },
+  },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },

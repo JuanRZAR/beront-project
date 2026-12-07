@@ -1,8 +1,17 @@
 from flask import Blueprint, current_app, g
 
 from beront.modules.identity.presentation.decorators import require_auth, require_permission
-from beront.modules.inventory.presentation.schemas import AdjustmentBody, BalanceQuery
-from beront.modules.inventory.presentation.serializers import balance_data, movement_data
+from beront.modules.inventory.presentation.schemas import (
+    AdjustmentBody,
+    BalanceQuery,
+    SheetCreate,
+    SheetSave,
+)
+from beront.modules.inventory.presentation.serializers import (
+    balance_data,
+    movement_data,
+    sheet_data,
+)
 from beront.shared.presentation.schemas import PageQuery, json_body, query_body
 
 
@@ -42,5 +51,37 @@ def make_blueprint():
             request_id=g.request_id,
         )
         return {"data": movement_data(movement)}, 201 if created else 200
+
+    @bp.get("/products")
+    @require_auth
+    @require_permission("inventory:read")
+    @require_permission("catalog:read_private")
+    def sheets():
+        return {
+            "data": [sheet_data(item) for item in current_app.extensions["beront"].sheets.listing()]
+        }
+
+    @bp.post("/products")
+    @require_auth
+    @require_permission("catalog:write")
+    @require_permission("inventory:adjust")
+    def create_sheet():
+        sheet, created = current_app.extensions["beront"].sheets.create(
+            json_body(SheetCreate), g.admin.id, g.request_id
+        )
+        return {
+            "data": sheet_data(sheet),
+            "meta": {"replayed": not created},
+        }, 201 if created else 200
+
+    @bp.put("/products/<uuid:identifier>")
+    @require_auth
+    @require_permission("catalog:write")
+    @require_permission("inventory:adjust")
+    def save_sheet(identifier):
+        sheet, applied = current_app.extensions["beront"].sheets.save(
+            identifier, json_body(SheetSave), g.admin.id, g.request_id
+        )
+        return {"data": sheet_data(sheet), "meta": {"replayed": not applied}}
 
     return bp

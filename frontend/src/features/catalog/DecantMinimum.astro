@@ -1,0 +1,45 @@
+---
+import Icon from "../../shared/components/Icon.astro";
+import { translate, type Locale } from "../../shared/i18n";
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = translate(locale);
+---
+
+<dialog
+  id="decant-minimum-notice"
+  class="decant-notice"
+  aria-labelledby="decant-notice-title"
+  aria-describedby="decant-notice-body"
+>
+  <div class="decant-notice-inner">
+    <div class="decant-notice-track" aria-hidden="true">
+      <span class="decant-notice-fill"></span>
+      <span class="decant-notice-mark">
+        <Icon name="decant" />
+      </span>
+    </div>
+    <div class="decant-notice-scale" aria-hidden="true">
+      <span>$0</span>
+      <span>$15</span>
+    </div>
+    <p class="decant-notice-eyebrow">{t("decants")}</p>
+    <h2 id="decant-notice-title" tabindex="-1">
+      {t("decantMinimumTitle")}
+    </h2>
+    <div id="decant-notice-body">
+      <p>{t("decantMinimumBody")}</p>
+      <p>{t("decantMinimumCombine")}</p>
+    </div>
+    <div class="decant-notice-actions">
+      <button type="button" class="button outline" data-decant-cancel>
+        {t("cancel")}
+      </button>
+      <button type="button" class="button champagne" data-decant-accept>
+        {t("decantMinimumAccept")}
+      </button>
+    </div>
+  </div>
+</dialog>

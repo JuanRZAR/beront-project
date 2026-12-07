@@ -169,15 +169,26 @@ Actualizar documentación cuando cambie un contrato aprobado.
 Trabajar en ejecución local; el despliegue sigue «Despliegue en el VPS» de docs/ARCHITECTURE.md.
 
 ## 17. Servidores locales y migraciones
-No detener, reiniciar ni reemplazar los servidores de backend y frontend que el
-propietario tenga levantados.
-Para revisar o probar, usar el backend del propietario y levantar otro servidor de
-frontend en un puerto libre; detenerlo al terminar.
+El propietario inicia los servidores de backend, frontend y servicios de infraestructura.
+El agente solo puede iniciar servidores para servir los prototipos de design/, en puertos
+libres. Detenerlos en cuanto el propietario apruebe el prototipo y también al finalizar
+o cancelar su revisión.
+No iniciar, reiniciar ni reemplazar los servidores del proyecto, ni crear copias
+alternativas para revisar o probar. No detener los servidores del propietario salvo
+solicitud explícita suya.
+Si al iniciar o retomar el trabajo en cualquier sesión se detecta que un servidor necesario
+está detenido, solo avisar al propietario e indicar cuál debe levantar según docs/LOCAL.md.
+No levantarlo ni pedir autorización para hacerlo en su lugar.
+Para revisar o probar, usar los servidores que el propietario haya levantado.
+No ejecutar comandos, fixtures ni harness de pruebas que inicien automáticamente backend,
+frontend, PostgreSQL u otros servicios; el propietario debe ejecutar esas comprobaciones.
+Si una verificación requiere un servidor detenido, informar que queda pendiente.
 Las pruebas que necesiten datos propios (existencias, pedidos) usan una base y
-servidores temporales, nunca la base del propietario.
+servidores temporales preparados y levantados por el propietario, nunca su base de negocio.
 Las migraciones Alembic que requieran los cambios propios se generan desde los
 modelos, se revisan y se aplican a la base local sin pedir confirmación adicional;
-siguen vigentes las reglas del apartado 13.
+si la base está detenida, solo avisar al propietario. Siguen vigentes las reglas del
+apartado 13.
 
 ## 18. Entorno del propietario
 El propietario programa en macOS (Apple Silicon).

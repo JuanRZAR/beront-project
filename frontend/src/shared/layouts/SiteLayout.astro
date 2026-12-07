@@ -104,6 +104,13 @@ function languageUrl(language: string) {
               </a>
             </nav>
             <AccessibilityPanel locale={locale} />
+            <a
+              class="admin-access"
+              href={`/${locale}/admin`}
+              aria-label={t("adminAccess")}
+            >
+              <Icon name="lock" />
+            </a>
             {cartEnabled && (
               <CartControl
                 class="cart-link"

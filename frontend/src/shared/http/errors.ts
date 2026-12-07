@@ -57,6 +57,7 @@ export function errorMessage(error: unknown, locale: Locale) {
     INVALID_VARIANT: "invalidPresentation",
     ORDER_TOTAL_LIMIT: "orderTotalLimit",
     UNEXPECTED_RECEIPT: "unexpectedReceipt",
+    DECANT_MINIMUM: "decantMinimum",
   };
   return t(key[error.body.code] ?? "requestFailed");
 }

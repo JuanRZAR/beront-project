@@ -6,7 +6,11 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
-from beront.modules.cart.domain.policies import consolidate_items
+from beront.modules.cart.domain.policies import (
+    consolidate_items,
+    decant_subtotal,
+    ensure_decant_minimum,
+)
 from beront.modules.catalog.application.query_catalog import CatalogQueryFacade
 from beront.modules.inventory.domain.entities import Movement
 from beront.modules.inventory.domain.policies import adjusted_balance
@@ -56,6 +60,9 @@ class OrderService:
         ]
         items.sort(key=lambda row: row["variant_id"])
         subtotal = sum((Decimal(row["line_total"]) for row in items), Decimal("0.00"))
+        ensure_decant_minimum(
+            decant_subtotal((row["kind"], Decimal(row["line_total"])) for row in items)
+        )
         fee = Decimal(destination["shipping_fee"])
         if subtotal + fee > Decimal("9999999999.99"):
             raise DomainError(
@@ -111,6 +118,11 @@ class OrderService:
                         )
                     return existing, False
                 quote = verify_quote(data["quote_token"], self.quote_secret)
+                ensure_decant_minimum(
+                    decant_subtotal(
+                        (row["kind"], Decimal(row["line_total"])) for row in quote["items"]
+                    )
+                )
                 expected_items = {
                     str(key): value for key, value in consolidate_items(data["items"]).items()
                 }

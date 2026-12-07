@@ -3,6 +3,7 @@ interface Options {
   form: HTMLFormElement;
   regions: string[];
   selected: () => string | undefined;
+  beforeSwap?: () => void;
   onSwap: () => void;
 }
 const withoutSelected = (url: URL) => {
@@ -15,6 +16,7 @@ export function bindLiveFilters({
   form,
   regions,
   selected,
+  beforeSwap,
   onSwap,
 }: Options) {
   let loaded = withoutSelected(new URL(location.href)),
@@ -50,6 +52,7 @@ export function bindLiveFilters({
       if (request !== epoch) return;
       const fresh = regions.map((selector) => html.querySelector(selector));
       if (fresh.some((node) => !node)) throw new Error("region");
+      beforeSwap?.();
       regions.forEach((selector, index) =>
         root
           .querySelector(selector)!

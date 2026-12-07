@@ -2,6 +2,7 @@
 import Layout from "../../shared/layouts/SiteLayout.astro";
 import StudioFilters from "./StudioFilters.astro";
 import CartSummary from "./CartSummary.astro";
+import DecantMinimum from "./DecantMinimum.astro";
 import Notice from "../../shared/components/Notice.astro";
 import Pagination from "../../shared/components/Pagination.astro";
 import ProductImage from "../../shared/components/ProductImage.astro";
@@ -83,6 +84,7 @@ const hasFilters = [...query].some(
       </header>
       <div class="studio-app">
         <section
+          id="studio-scene"
           class="studio-scene"
           aria-labelledby="studio-name"
           hidden={!initial}
@@ -286,6 +288,7 @@ const hasFilters = [...query].some(
       </div>
     </div>
   </main>
+  <DecantMinimum locale={locale} />
 </Layout>
 <script>
   import "./studio";

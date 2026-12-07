@@ -251,6 +251,20 @@ const es: Record<string, string> = {
   clearCart: "Vaciar carrito",
   quickAdd: "Agregar",
   productsTotal: "Total de productos",
+  decantMinimumTitle: "Pedido mínimo de $15 en decants",
+  decantMinimumBody:
+    "Para enviar un pedido de decants, la suma de tus decants debe ser de al menos $15 en productos, sin contar el envío.",
+  decantMinimumCombine:
+    "Puedes combinar perfumes y medidas para llegar al mínimo. Tu carrito lo comprobará antes de enviar el pedido por WhatsApp.",
+  decantMinimumAccept: "Entendido, estoy de acuerdo",
+  decantMeter: "Decants: {subtotal} de {minimum}",
+  decantMeterName: "Avance hacia el pedido mínimo de decants",
+  decantMissing: "Te faltan {amount}",
+  decantMet: "Mínimo cumplido",
+  decantBlocked:
+    "El pedido mínimo no se ajusta. Tus decants suman {subtotal}. El pedido mínimo es de {minimum}; agrega {shortfall} más en decants para enviar tu pedido. El mínimo es solo en productos: el valor del envío no está incluido ni cuenta para alcanzarlo.",
+  decantMinimum:
+    "El pedido mínimo de decants es de $15 en productos. El valor del envío no está incluido ni cuenta para alcanzarlo.",
 };
 
 const en: Record<string, string> = {
@@ -499,6 +513,20 @@ const en: Record<string, string> = {
   clearCart: "Empty cart",
   quickAdd: "Add",
   productsTotal: "Product total",
+  decantMinimumTitle: "$15 minimum order for decants",
+  decantMinimumBody:
+    "To send a decant order, your decants must add up to at least $15 in products, shipping not included.",
+  decantMinimumCombine:
+    "You can combine perfumes and sizes to reach the minimum. Your cart will check it before sending the order through WhatsApp.",
+  decantMinimumAccept: "Got it, I agree",
+  decantMeter: "Decants: {subtotal} of {minimum}",
+  decantMeterName: "Progress toward the decant minimum order",
+  decantMissing: "{amount} to go",
+  decantMet: "Minimum reached",
+  decantBlocked:
+    "Your order does not meet the minimum. Your decants add up to {subtotal}. The minimum order is {minimum}; add {shortfall} more in decants to send your order. The minimum covers products only: shipping is not included and does not count toward it.",
+  decantMinimum:
+    "The decant minimum order is $15 in products. Shipping is not included and does not count toward it.",
 };
 
 export default { es, en } as Record<"es" | "en", Record<string, string>>;

@@ -9,6 +9,7 @@ import pytest
 from PIL import Image
 from sqlalchemy import text
 
+from beront.modules.orders.domain.policies import sign_quote
 from beront.modules.orders.presentation.schemas import OrderCreate
 
 
@@ -791,6 +792,36 @@ def test_checkout_configuration_and_availability_fail_closed(app, client, checko
         operation_id=uuid4(),
     )
     assert client.post("/api/v1/checkout/quote", json=quote_data).status_code == 409
+    with database[2].connect() as db:
+        assert db.scalar(text("SELECT count(*) FROM orders")) == 0
+
+
+def test_decants_below_minimum_cannot_be_quoted_or_ordered(app, client, checkout, sample, database):
+    decant, bottle = sample[1][0], checkout["variant"]
+
+    def quote(*lines):
+        items = [{"variant_id": str(v.id), "quantity": q} for v, q in lines]
+        return client.post(
+            "/api/v1/checkout/quote",
+            json={"items": items, "city_id": checkout["city"]["id"], "locale": "es"},
+        )
+
+    for response in (quote((decant, 1)), quote((decant, 1), (bottle, 1))):
+        assert response.status_code == 422
+        assert response.json["error"]["code"] == "DECANT_MINIMUM"
+    reached = quote((decant, 2))
+    assert reached.status_code == 200, reached.json
+    forged = {k: v for k, v in reached.json["data"].items() if k != "quote_token"}
+    forged["items"] = [{**forged["items"][0], "quantity": 1, "line_total": "12.50"}]
+    data = {
+        **checkout["data"],
+        "operation_id": str(uuid4()),
+        "items": [{"variant_id": str(decant.id), "quantity": 1}],
+        "quote_token": sign_quote(forged, app.extensions["beront"].orders.quote_secret),
+    }
+    response = client.post("/api/v1/orders", json=data, headers=checkout["auth"])
+    assert response.status_code == 422
+    assert response.json["error"]["code"] == "DECANT_MINIMUM"
     with database[2].connect() as db:
         assert db.scalar(text("SELECT count(*) FROM orders")) == 0
 

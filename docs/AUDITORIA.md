@@ -1,3 +1,262 @@
+# Pruebas por equipos y perspectivas — 6 de diciembre de 2026
+
+Estado: corregido y verificado en local, contra la compilación de producción del frontend
+(`astro build` y `node dist/server/entry.mjs`) conectada a un backend temporal con el catálogo de
+la semilla, existencias de demostración, un tercio de los decants agotados y una cuenta temporal.
+No se usó la base del propietario ni sus servidores.
+
+Equipos (24, con su resolución, densidad y pantalla táctil emuladas): iPhone SE, iPhone 13 Mini e
+iPhone 15 Pro Max (vertical y horizontal); Pixel 7 (vertical, horizontal y en Firefox), Galaxy S9+
+y Galaxy S24; Galaxy Tab S4, iPad Mini e iPad Pro 11 (vertical y horizontal); Chrome, Safari y
+Firefox de escritorio en alta densidad; laptop 1440, escritorio 1920, monitor 2560, TV 1080p y TV
+4K. Perspectivas: cliente nuevo (aviso, menú, compra bajo el mínimo bloqueada con el mensaje,
+mínimo alcanzado y apertura de WhatsApp), perfume agotado (etiqueta y botón rojos, no se puede
+agregar), cliente que vuelve en inglés con texto muy grande, alto contraste y animaciones
+reducidas (perfumes completos, carrito, panel de accesibilidad y ficha), solo teclado o control
+remoto en equipos sin pantalla táctil, y administrador (inicio de sesión, ficha de Inventario,
+ajuste de existencias y guardado).
+
+## Errores encontrados y corregidos
+
+| ID | Gravedad | Fallo | Corrección y evidencia |
+|---|---|---|---|
+| EQ-01 | Alta | En producción el aviso del mínimo no aparecía: Astro incrustaba su script corto en el HTML y la política de seguridad (`script-src 'self'`) lo bloqueaba, con errores en la consola. El servidor de desarrollo no incrusta scripts y no lo mostraba. | `decantMinimum.ts` se importa desde `studio.ts`, que se sirve como archivo. Ninguna página de producción tiene scripts incrustados. |
+| EQ-02 | Media | Con teclado o control remoto, en dos columnas, elegir un perfume dejaba el foco en la lista: «Agregar» quedaba antes en el orden de tabulación. | Al elegir con teclado (`event.detail === 0`) el foco pasa a la medida elegida; con ratón o dedo no cambia. Prueba permanente en `application-whatsapp.spec.ts`. |
+| EQ-03 | Media | Tras cerrar el aviso del mínimo, la tabulación seguía desde la posición del aviso (pie de página y menú). En Firefox había que salir a la barra del navegador para volver al contenido. | Al cerrar, si no había otro foco, pasa al inicio de `#main` sin desplazar la página. Prueba permanente en `application-whatsapp.spec.ts`. |
+
+Fallos solo del guion de prueba, ajustados sin cambiar la aplicación: medir antes de que terminara
+la animación de entrada del detalle, tabular antes de que el carrito cargara la cotización y
+navegar antes de terminar la carga anticipada del carrito (Firefox lo anota como error al
+abandonar la página).
+
+## Verificación
+
+| Comprobación | Resultado |
+|---|---|
+| Matriz de equipos y perspectivas (producción) | 104 de 104 en cuatro pasadas seguidas |
+| `bun run test:app` (Chromium, Firefox, WebKit) | 120 aprobadas, 0 fallidas |
+| `BERONT_E2E_WHATSAPP_ONLY=true bun run test:app` | 27 aprobadas, 0 fallidas |
+| Astro check, ESLint, Prettier y 32 unitarias | Sin errores |
+| Pytest | 237 aprobadas (sin cambios de backend en esta tanda) |
+
+La TV 4K se probó a 3840 px CSS reales; los televisores suelen presentar 1920 px CSS con densidad
+doble, caso cubierto por «TV 1080p». No se probaron dispositivos físicos.
+
+# Auditoría general — 6 de diciembre de 2026
+
+Estado: auditado, corregido y verificado en local con base y servidores temporales (catálogo de la
+semilla con existencias de demostración y una cuenta de administración temporal). No se usó la
+base del propietario ni sus servidores. Alcance: revisión de todo el código pendiente de confirmar
+(61 archivos: mínimo de decants, «Agotado» en rojo, ficha de Inventario R05, catálogo, fotos,
+Decants R06, menú), comprobaciones automáticas completas, dependencias y un recorrido visual de
+todas las vistas públicas y del panel.
+
+## Errores encontrados y corregidos
+
+| ID | Gravedad | Fallo | Corrección y evidencia |
+|---|---|---|---|
+| AUD-13 | Media | Crear un perfume desde Inventario no era idempotente: si la respuesta se perdía y el panel reintentaba con la misma operación, el servidor respondía `SLUG_TAKEN` aunque el perfume ya estaba creado. | El identificador del perfume se deriva de `operation_id`; un reintento devuelve la ficha creada con `meta.replayed` (200). Regresión `test_create_retry_with_same_operation_returns_the_created_sheet`. |
+| AUD-14 | Baja | Controles por debajo de 24 px (WCAG 2.2, 2.5.8): enlaces ES/EN (20–24 px de ancho), «Edit» del panel en inglés (23 px), migas de pan de la ficha (17 px de alto) y el monograma «B» de la barra lateral compacta (20 px). | Área mínima de 24 px en `.languages a`, `.text-button` y `.breadcrumb a`, y 44 px en el monograma; el aspecto no cambia. Las migas se alinean al centro tras el ajuste. |
+| AUD-15 | Baja | Un comentario de `global.css` explicaba el cambio por su historia, contra la regla 4 de `CLAUDE.md`. | Comentario técnico. |
+
+## Pendientes que requieren decisión del propietario
+
+- **Reintento de un guardado sin cambios de existencias.** Si se pierde la respuesta de un
+  guardado que solo cambió datos, precios, fotos o estados, el reintento responde conflicto de
+  versión en lugar de «ya guardado» (los datos sí quedan guardados). Corregirlo exige registrar
+  las operaciones en una tabla nueva, es decir, una migración que requiere aprobación.
+- **Cotizaciones firmadas antes del mínimo de decants.** Una transferencia ya pagada con una
+  cotización firmada antes de publicar el mínimo, y de menos de $15 en decants, se rechazaría
+  con `DECANT_MINIMUM`. Decidir si se respetan esas cotizaciones.
+- **Aviso del mínimo en la ficha individual.** El aviso de primera visita solo aparece en
+  Decants; quien entra directo a la ficha de un decant lo conoce en el carrito.
+- **Dependencias de desarrollo** (no viajan a producción): `filelock` 4.2.4 (de `pip-audit`),
+  `cross-spawn` 7.0.6 (ESLint; avisos solo para Windows) y `minimatch` 11.0.9 (aviso bajo). Las
+  versiones corregidas se publicaron entre el 22 y el 30 de noviembre; se actualizarán cuando
+  maduren.
+
+## Verificación
+
+| Comprobación | Resultado |
+|---|---|
+| Ruff (lint y formato) | Sin errores |
+| Pytest (unitarias, arquitectura e integración con PostgreSQL temporal) | 237 aprobadas |
+| Astro check, ESLint, Prettier | Sin errores |
+| Pruebas unitarias del frontend | 32 aprobadas |
+| `bun run test:app` (Chromium, Firefox, WebKit) | 120 aprobadas, 0 fallidas |
+| `BERONT_E2E_WHATSAPP_ONLY=true bun run test:app` | 24 aprobadas, 0 fallidas |
+| Recorrido visual: Inicio, Decants, perfume abierto, Perfumes completos, ficha, login, 404, panel, Inventario, Configuración y Biblioteca, en ES/EN; 17 anchos de 320 a 3840 px en Chromium y 7 en Firefox y WebKit; menú, accesibilidad, aviso del mínimo, carrito y bloqueo por WhatsApp | 4247 comprobaciones, 0 problemas (sin desbordes, elementos fuera de pantalla, imágenes rotas, imágenes sin texto alternativo, errores de JavaScript, fallos de red ni controles menores de 24 px) |
+| `pip-audit`, `bun audit` | Solo los avisos de desarrollo indicados arriba |
+
+Dos ejecuciones se detuvieron porque el equipo entró en reposo (confirmado por el propietario).
+Repetidas con el equipo activo: pytest 237 aprobadas en 2 min 7 s, con los avisos de archivos sin
+cerrar tratados como error (ninguno), y el recorrido visual completo, con límite de tiempo por
+paso, sin ningún paso agotado.
+
+No se probaron dispositivos físicos.
+
+# Auditoría general — 3 de diciembre de 2026
+
+Estado: auditado, corregido y verificado en local con base y servidores temporales. No se usó la
+base del propietario ni sus servidores. Alcance: comprobaciones automáticas completas (backend,
+frontend, navegador en los modos normal y WhatsApp, dependencias) y revisión del código pendiente
+de confirmar (ficha de Inventario R05, catálogo, fotos, Decants R06). Cada hallazgo de la revisión
+se comprobó en el código o con una prueba antes de corregirlo.
+
+## Errores encontrados y corregidos
+
+| ID | Gravedad | Fallo | Corrección y evidencia |
+|---|---|---|---|
+| AUD-01 | Alta | «Reemplazar» la única presentación activa de un perfume publicado fallaba con `PRODUCT_NOT_READY`: se desactivaba la anterior antes de crear la nueva. | `product_sheets.py` crea las presentaciones nuevas antes de cambiar las existentes. Regresión `test_replace_every_presentation_of_published_product_in_one_save`. |
+| AUD-02 | Alta | En Inventario, volver a pulsar el perfume abierto descartaba los cambios sin aviso. | Si ya está abierto, solo enfoca la ficha. Prueba de navegador nueva. |
+| AUD-03 | Media | Una foto que se subía mientras se abría otro perfume terminaba en la ficha de ese otro perfume. | La subida solo se aplica al borrador desde el que se inició. |
+| AUD-04 | Media | En celular, «Ver movimientos» dejaba la página bloqueada: fondo inerte, sin desplazamiento y foco perdido. | Salir de Perfumes desactiva el modo superpuesto del editor. Prueba de navegador nueva. |
+| AUD-05 | Media | Reintentar un guardado fallido con otros cambios reutilizaba la operación y el servidor podía devolver la ficha anterior como «guardada». | Se usa una operación nueva cuando cambia el contenido; el mismo contenido conserva la suya (idempotente). |
+| AUD-06 | Media | Los movimientos de un perfume podían mostrar «Sin movimientos» si estaban fuera de las páginas ya cargadas. | Con el filtro de perfume se cargan páginas hasta encontrar alguno o llegar al final. |
+| AUD-07 | Baja | Doble clic en «Cargar más» o cambios rápidos de pestaña duplicaban filas de movimientos. | Una sola petición a la vez; las respuestas antiguas se descartan. |
+| AUD-08 | Baja | Una búsqueda antigua de la biblioteca de fotos podía sustituir los resultados de la última. | Se descarta toda respuesta que no sea la de la última búsqueda. |
+| AUD-09 | Baja | Un perfume sin texto alternativo de origen mostraba el aviso de cambios sin guardar sin haber editado nada. | Solo cuentan los campos inválidos nuevos respecto a los datos del servidor. |
+| AUD-10 | Media | En `/es/admin/orders` a 320 px, «Siguiente» desbordaba 8 px; la prueba fallaba de forma intermitente porque medía antes de cargar los pedidos. | `.media-pager` admite salto de línea; la prueba espera a que terminen las peticiones. |
+| AUD-11 | Media | En el modo WhatsApp, tres pruebas fallaban en los tres motores: la semilla creaba un perfume completo sin unidades, que R05 oculta. | La semilla del modo WhatsApp le asigna 1 unidad. |
+| AUD-12 | Alta (herramientas) | `minimatch` 11.0.1, fijado en `overrides`, tenía dos avisos de seguridad (alto y moderado). | Se fija 11.0.9; `bun.lock` actualizado. |
+
+## Pendientes conocidos (no corregidos)
+
+- `cross-spawn` 7.0.6 (dependencia de ESLint) tiene dos avisos que solo afectan a Windows. La
+  versión corregida (7.1.x) se publicó el 28 de noviembre de 2026; se espera a que madure.
+- Crear un perfume no es idempotente: si la respuesta se pierde y se reintenta, el servidor
+  responde que el slug ya existe aunque el perfume se creó.
+- El reintento de un guardado se detecta solo por movimientos de existencias y no compara el
+  contenido; el frontend ya renueva la operación cuando cambia el contenido (AUD-05).
+- El guardado acepta existencias de decant en un perfume sin presentaciones de decant.
+- Si tras un conflicto de versión falla la recarga, la ficha se reabre con los datos anteriores.
+
+## Verificación
+
+| Comprobación | Resultado |
+|---|---|
+| Ruff (lint y formato) | Sin errores |
+| Pytest con cobertura | 228 aprobadas; cobertura 94,32 % |
+| pip-audit | Sin vulnerabilidades conocidas |
+| Astro check, ESLint, Prettier | Sin errores ni avisos |
+| Pruebas unitarias del frontend | 32 aprobadas |
+| `bun run test:app` (Chromium, Firefox, WebKit) | 117 aprobadas, 0 fallidas (15 omitidas: perfil WhatsApp) |
+| `BERONT_E2E_WHATSAPP_ONLY=true bun run test:app` | 15 aprobadas, 0 fallidas (antes 9 fallidas) |
+| `bun audit` | Solo los dos avisos de `cross-spawn` (Windows) |
+
+No se probaron dispositivos físicos.
+
+# Auditoría de la ficha única de Inventario R05-A — 1 de diciembre de 2026
+
+Estado: prototipo A aprobado por el propietario, implementado, auditado, corregido y verificado.
+Ejecución exclusivamente local. No se modificó la base del propietario, sus fotografías ni sus
+servidores (backend y frontend estaban detenidos durante el trabajo y no se levantaron).
+
+## Qué se implementó
+
+- **Variante A.** La pestaña Datos es la inicial de la ficha, también en perfumes existentes. El
+  nombre se edita allí y se aplica con «Guardar cambios». La cabecera muestra el nombre del borrador
+  en vivo y ya no tiene «Editar nombre»; se retiraron su editor, su `PATCH` y sus textos.
+- **Funciones de R05.** Casa (elegir, crear o editar la casa elegida), público, dirección,
+  descripciones ES/EN, acordes, usos y perfiles; visibilidad (mostrar, ocultar, archivar y
+  recuperar como oculto); agotado global; filtro «Archivados»; el panel de accesibilidad pasa a la
+  cabecera de la ficha mientras está abierta (necesario en móvil, donde el fondo queda inerte).
+- **Backend completo antes del frontend (regla 8).** `PUT /api/v1/admin/inventory/products/{id}`
+  acepta `details` y `house` y los aplica en la misma transacción que existencias, presentaciones y
+  fotos, con versión, auditoría y reintento idempotente. Valida en el servidor: slug único, nombre
+  único por casa, casa nueva sin duplicar, público activo, opciones activas, coherencia `house` =
+  casa elegida, foto y presentación activa al publicar. Archivar fuerza `published=false`. El listado
+  incluye archivados con sus datos y clasificaciones. `POST` admite clasificaciones al crear.
+- **Sin cambios de esquema, migraciones, rutas ni dependencias.** Productos sigue disponible.
+
+## Errores encontrados y corregidos
+
+| ID | Gravedad | Fallo | Corrección y evidencia |
+|---|---|---|---|
+| R05-01 | Alta | Publicar en el mismo guardado que añade o reactiva una presentación fallaba siempre con `PRODUCT_NOT_READY`: los datos se guardaban antes que las presentaciones y la función SQL veía el perfume sin variantes activas. | La publicación se difiere al final de la transacción; ocultar o archivar se aplica antes que las presentaciones. Regresión `test_publish_with_new_presentation_in_the_same_save`. |
+| R05-02 | Media | Si el refresco posterior a un guardado correcto fallaba (red o 5xx), la ficha mostraba error, conservaba versiones antiguas y el reintento acababa en «conflicto» de un cambio ya guardado. | El refresco de casas y perfumes es opcional tras el guardado confirmado; la ficha usa la respuesta del servidor. |
+| R05-03 | Baja | Abrir «Editar casa» contaba como cambio: activaba el aviso de salida y enviaba la casa sin cambios, subiendo versiones; además no refrescaba botones ni errores. | La casa solo cuenta si difiere de la registrada y solo entonces se envía. Prueba de navegador nueva. |
+| R05-04 | Baja | Al fallar la validación de «Publicar» en Datos, se volvía a pintar el panel y el foco caía al cuerpo de la página (WCAG 2.4.3). | Se restaura el estado sin repintar; el foco queda en el campo inválido. |
+| R05-05 | Baja | En el prototipo, «Publicar» aparecía en perfumes archivados y los marcaba como publicados sin hacerlos visibles. | No se ofrece en archivados: primero «Recuperar como oculto». Registrado en DESIGN_APPROVALS. |
+| R05-06 | Baja | Perfumes archivados desde Productos conservan `published=true` en la base. | El modelo del panel los trata como ocultos y recuperarlos los deja ocultos. |
+
+La auditoría combinó revisión propia y una revisión independiente del código; cada hallazgo se
+comprobó contra el SQL y el código antes de corregirlo.
+
+## Verificación
+
+| Comprobación | Resultado |
+|---|---|
+| Backend `pytest` completo (PostgreSQL temporal) | 227 correctas |
+| Pruebas de la ficha `test_product_sheets.py` | 16 correctas (8 nuevas: datos y existencias en una operación, reversión y unicidad, archivo y recuperación, foto al publicar, casa, permisos, clasificaciones al crear, publicación con presentación nueva) |
+| Ruff `check` y `format --check` | Sin incidencias |
+| Frontend: Astro check, ESLint, Prettier | 0 errores, 0 avisos |
+| Pruebas unitarias del frontend | 31 correctas |
+| Build de Astro (a un directorio temporal) | Correcto |
+| Navegador, especificación de Inventario (6 pruebas) | 18/18 en Chromium, Firefox y WebKit |
+| Navegador, especificación principal (gestión real, inventario y carrito) | 6/6 en los tres motores |
+| Adaptación de Datos | 13 anchos de 320 a 3840 px, ES/EN, texto normal y muy grande, en tres motores: sin desbordamiento horizontal; controles de al menos 44 px (36 px el botón de accesibilidad, su tamaño global en móvil) |
+| Huellas del prototipo aprobado | Coinciden con las registradas |
+
+La especificación principal se adaptó a Datos como pestaña inicial. La prueba del nombre se
+reescribió para la variante A: guarda de verdad en la base temporal nombre y existencias en un solo
+`PUT`, comprueba lista, catálogo público, movimientos y versión, y restaura los valores; escape de
+HTML, nombre vacío, descartar, visibilidad, agotado, archivo, recuperación, conflicto y editor de
+casa se comprueban con escrituras interceptadas.
+
+## Pendiente y límites
+
+1. **Contradicción de reglas (decisión del propietario).** `CLAUDE.md` (apartado 17, 15 de
+   noviembre) permite pruebas con base y servidores temporales; `AGENTS.md`, `docs/ARCHITECTURE.md`
+   y `docs/LOCAL.md` (21 de noviembre) reservan al propietario las pruebas que arrancan servicios.
+   Estas pruebas se ejecutaron con PostgreSQL, backend y frontend temporales, amparadas en
+   `CLAUDE.md` y en la petición expresa de pruebas; conviene unificar el texto.
+2. **Fallos de navegador ajenos a este cambio.** La batería completa dio 80 correctas, 19 fallidas
+   y 12 omitidas. Las 19 están en Home, fotografías y animaciones, que no cargan el código de
+   Inventario: desbordamiento horizontal de 9 px a 768 px en el Home y de 2 px a 320 px en los
+   catálogos, y una prueba de animaciones que espera perfumes completos que la semilla de pruebas no
+   tiene a esa altura de la ejecución. No se corrigieron.
+3. **Publicar sin foto desde Productos.** `PATCH`/`POST /admin/products` siguen permitiendo publicar
+   sin fotografía; la regla solo se aplica en la ficha. Decidir si se aplica a todo el catálogo o si
+   se retira Productos.
+4. **Nombre único por casa sin restricción en la base.** Se comprueba en la aplicación; dos
+   guardados simultáneos podrían duplicarlo. Una restricción exigiría una migración (apartado 13).
+5. **Un perfume visible puede quedarse sin fotos** al guardar la ficha (comportamiento previo). Es
+   una decisión comercial.
+6. **Un conflicto de versión descarta el borrador** y recarga la ficha (comportamiento previo); con
+   descripciones largas se pierde más texto.
+7. **Retirada de Productos** pendiente de aprobación. En escritorio, el botón de accesibilidad pasa
+   de la barra superior a la ficha mientras está abierta, como en el prototipo.
+8. No se probaron dispositivos físicos ni mandos de televisión, ni los datos reales del propietario
+   (su backend estaba detenido). `alembic check` no se ejecutó: no hay cambios de modelos.
+
+## Archivos de esta intervención
+
+- Backend: `modules/inventory/application/product_sheets.py`, `presentation/schemas.py`,
+  `presentation/serializers.py`, `tests/integration/test_product_sheets.py`.
+- Frontend: `src/features/admin/inventory.ts`, `src/pages/[locale]/admin/inventory.astro`,
+  `src/shared/i18n/inventory.ts`, `src/shared/styles/admin-inventory.css`,
+  `tests/e2e/application-inventory-name.spec.ts`, `tests/e2e/application.spec.ts`.
+- Documentación: `docs/ARCHITECTURE.md`, `docs/DESIGN_APPROVALS.md`, `docs/AUDITORIA.md`,
+  `design/README.md`, `project_memory.md`.
+
+El árbol de trabajo ya tenía cambios anteriores sin confirmar; esta sección describe solo esta
+intervención. No se hizo commit.
+
+## Cómo repetir las comprobaciones
+
+```bash
+cd backend && uv run --locked pytest -q tests/integration/test_product_sheets.py
+```
+
+```bash
+cd frontend && bun run check && bun run lint && bun run format && bun run test
+```
+
+```bash
+cd frontend && bun run test:app
+```
+
 # Auditoría de BÉRONT — 13 de noviembre de 2026
 
 Estado: correcciones verificadas y activadas tras autorización del propietario. Ejecución exclusivamente local.

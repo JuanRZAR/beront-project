@@ -28,6 +28,9 @@ def quote_data(quote):
             for item in quote.items
         ],
         "total": decimal_text(quote.total),
+        "decant_subtotal": decimal_text(quote.decant_subtotal),
+        "decant_minimum": decimal_text(quote.decant_minimum),
+        "decant_shortfall": decimal_text(quote.decant_shortfall),
         "whatsapp_url": quote.whatsapp_url,
         "configuration_error": quote.configuration_error,
     }

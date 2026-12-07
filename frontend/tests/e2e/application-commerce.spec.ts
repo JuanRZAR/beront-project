@@ -7,6 +7,8 @@ async function addToCart(page: Page) {
     .click();
   await expect(page.locator(".cart-link [data-cart-count]")).toHaveText("1");
   await expect(page.locator("#cart-dialog")).toBeVisible();
+  await page.locator('#cart-items [data-step="1"]').click();
+  await expect(page.locator("#cart-total")).toHaveText("$25.00");
 }
 async function fillCustomer(page: Page) {
   await page.locator('[name="cedula"]').fill("1712345678");
@@ -16,7 +18,7 @@ async function fillCustomer(page: Page) {
   await page.locator('[name="email"]').fill("cliente@example.test");
   await page.locator("#province").selectOption({ label: "Pichincha" });
   await page.locator("#city").selectOption({ label: "Quito" });
-  await expect(page.locator("#checkout-total")).toHaveText("$17.75");
+  await expect(page.locator("#checkout-total")).toHaveText("$30.25");
 }
 async function signIn(page: Page, target: string) {
   await page.goto(target);
@@ -150,7 +152,7 @@ test("la compra registra un pedido consultable y el administrador lo procesa", a
   expect(code).toMatch(/^BRT-[A-Za-z0-9_-]{24}$/);
   await expect(page.locator("#order-status")).toHaveText("Pago en revisión");
   await expect(page.locator(".cart-link [data-cart-count]")).toHaveText("0");
-  await expect(page.locator("#order-total")).toHaveText("$17.75");
+  await expect(page.locator("#order-total")).toHaveText("$30.25");
   expect(await page.locator("body").textContent()).not.toContain("1712345678");
 
   await page.goto("/es/orders");
@@ -303,6 +305,7 @@ test("las vistas nuevas no se desbordan en los tamaños acordados", async ({
       await page.setViewportSize({ width, height: 900 });
       await page.goto(route);
       await expect(page.locator("main h1")).toBeVisible();
+      await page.waitForLoadState("networkidle");
       await page.evaluate(() => document.fonts.ready);
       expect(await overflow(), route + " " + width).toBe(false);
     }
@@ -377,4 +380,27 @@ test("acordes, usos y perfiles se asignan en el editor y filtran el catálogo", 
   await expect(page.locator(".attributes")).not.toContainText(
     `Fresco ${stamp}`,
   );
+});
+
+test("la compra no continúa si los decants no llegan al mínimo", async ({
+  page,
+}) => {
+  await page.goto("/es/products/perfume-e2e");
+  await page
+    .getByRole("button", { name: "Agregar al carrito", exact: true })
+    .click();
+  await expect(page.locator("#cart-total")).toHaveText("$12.50");
+  await page.getByRole("link", { name: "Continuar con la compra" }).click();
+  await expect(page.locator("#decant-minimum-message")).toContainText(
+    "agrega $2.50 más en decants",
+  );
+  await expect(page).toHaveURL(/perfume-e2e/);
+  await page.goto("/es/checkout");
+  await page.locator("#province").selectOption({ label: "Pichincha" });
+  await page.locator("#city").selectOption({ label: "Quito" });
+  await expect(page.locator("#purchase-status")).toContainText(
+    "El pedido mínimo de decants es de $15",
+  );
+  await expect(page.locator("#pay-button")).toBeDisabled();
+  await page.evaluate(() => localStorage.removeItem("beront.cart.v1"));
 });

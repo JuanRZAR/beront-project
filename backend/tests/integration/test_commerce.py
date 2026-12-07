@@ -16,7 +16,7 @@ def test_settings_and_whatsapp_are_database_configuration(client, auth, sample, 
     assert client.put("/api/v1/admin/settings", json=data, headers=auth).status_code == 409
     _, variants = sample
     quote = client.post(
-        "/api/v1/cart/quote", json={"items": [{"variant_id": str(variants[0].id), "quantity": 1}]}
+        "/api/v1/cart/quote", json={"items": [{"variant_id": str(variants[0].id), "quantity": 2}]}
     ).json["data"]
     assert quote["whatsapp_url"].startswith("https://wa.me/593990000001?")
     assert (

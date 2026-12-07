@@ -1,5 +1,6 @@
 import { describe, test, expect } from "bun:test";
 import { parsePerfume } from "../../src/features/catalog/perfume";
+import { rowEnd } from "../../src/features/catalog/inline";
 import { levelFor, vivid, css } from "../../src/shared/components/vial";
 import { validateQuote } from "../../src/features/cart/quote";
 import type { Quote } from "../../src/shared/http/contracts";
@@ -37,6 +38,12 @@ describe("estudio de decants", () => {
       ),
     ).toBeNull();
   });
+  test("el detalle móvil se coloca al final de la fila de la tarjeta", () => {
+    expect(rowEnd([0, 90, 180], 1)).toBe(1);
+    expect(rowEnd([0, 0, 90, 90], 0)).toBe(1);
+    expect(rowEnd([0, 0, 90, 90], 3)).toBe(3);
+    expect(rowEnd([0, 0, 0], 1)).toBe(2);
+  });
   test("el nivel del frasco crece con los mililitros y se mantiene visible", () => {
     expect(levelFor(3, 10)).toBeCloseTo(0.41);
     expect(levelFor(10, 10)).toBeCloseTo(0.9);
@@ -64,6 +71,9 @@ describe("estudio de decants", () => {
       total: "6.49",
       whatsapp_url: null,
       configuration_error: null,
+      decant_subtotal: "6.49",
+      decant_minimum: "15.00",
+      decant_shortfall: "8.51",
       items: [
         {
           variant_id: base.variants[0]!.id,

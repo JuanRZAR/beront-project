@@ -30,7 +30,10 @@ class BuildCartQuote:
             for p, v, quantity in selected
         ]
         url = self.whatsapp.build(lines, locale)
-        return CartQuote(lines, url, None if url else "WHATSAPP_NOT_CONFIGURED")
+        error = None if url else "WHATSAPP_NOT_CONFIGURED"
+        if CartQuote(lines, url).decant_shortfall:
+            url = None
+        return CartQuote(lines, url, error)
 
     @staticmethod
     def first_image(product):

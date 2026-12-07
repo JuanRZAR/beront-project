@@ -154,7 +154,7 @@ class CatalogService:
                 product = uow.catalog.product(product_id, lock=True)
                 if len(product.images) >= 5:
                     raise DomainError("IMAGE_LIMIT", "Se permiten cinco fotografías por perfume.")
-                filename = self.storage.save(stream)
+                filename = self.storage.save(stream, bottle=True)
                 asset, created = uow.media.register(
                     {
                         **self.storage.describe(filename),

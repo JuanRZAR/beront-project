@@ -9,8 +9,8 @@ class MediaService:
         with self.uow_factory() as uow:
             return uow.media.listing(q, page, page_size)
 
-    def upload(self, stream, name, actor_id, request_id=None):
-        filename = self.storage.save(stream)
+    def upload(self, stream, name, actor_id, request_id=None, *, bottle=False):
+        filename = self.storage.save(stream, bottle=bottle)
         try:
             data = {
                 **self.storage.describe(filename),

@@ -1,5 +1,6 @@
 # Aprobaciones de diseño
 
+
 ## Animaciones controladas por accesibilidad — autorizado el 14 de noviembre de 2026
 
 El propietario solicita mantener las animaciones del sitio aunque Windows u otro sistema

@@ -52,6 +52,7 @@ export default {
   continueWhatsApp: "Continue on WhatsApp",
   noReservation:
     "Prices and availability will be checked before opening WhatsApp. Adding to cart does not reserve products.",
+  signIn: "Sign in",
   administration: "Administration",
   welcome: "Welcome",
   loginIntroduction: "Sign in to manage your catalog and inventory.",

@@ -6,7 +6,9 @@ from sqlalchemy import text
 
 def photograph():
     data = io.BytesIO()
-    Image.new("RGB", (15, 20), "#B8A58A").save(data, "PNG")
+    image = Image.new("RGB", (30, 40), "white")
+    image.paste("#B8A58A", (8, 6, 22, 34))
+    image.save(data, "PNG")
     data.seek(0)
     return data
 
