@@ -2,6 +2,74 @@ import { test, expect } from "@playwright/test";
 
 test.setTimeout(60000);
 
+test.beforeAll(async ({ browser, browserName }) => {
+  const page = await browser.newPage();
+  await page.goto("/es/admin/login");
+  await page.locator("[name=username]").fill(process.env.BERONT_E2E_USERNAME!);
+  await page.locator("[name=password]").fill(process.env.BERONT_E2E_PASSWORD!);
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click();
+  await expect(page).toHaveURL(/\/es\/admin\/(?!login)/);
+  const csrf = (await (await page.request.get("/api/v1/auth/csrf")).json()).data
+    .csrf_token;
+  const headers = { "X-CSRFToken": csrf };
+  const facets = (
+    await (await page.request.get("/api/v1/catalog/facets")).json()
+  ).data;
+  const suffix = browserName + "-" + Date.now();
+  const name = "Frasco completo " + suffix;
+  const created = await page.request.post("/api/v1/admin/products", {
+    headers,
+    data: {
+      brand_id: facets.brands[0].id,
+      name,
+      slug: "frasco-completo-" + suffix,
+      audience: "unisex",
+    },
+  });
+  expect(created.status()).toBe(201);
+  const product = (await created.json()).data;
+  const variant = await page.request.post(
+    `/api/v1/admin/products/${product.id}/variants`,
+    {
+      headers,
+      data: { kind: "full_bottle", volume_ml: "100", price: "120.00" },
+    },
+  );
+  expect(variant.status()).toBe(201);
+  const bottleId = (await variant.json()).data.id;
+  const balances = (
+    await (
+      await page.request.get(
+        "/api/v1/admin/inventory?kind=full_bottle&q=" +
+          encodeURIComponent(name),
+      )
+    ).json()
+  ).data;
+  const stocked = await page.request.post(
+    "/api/v1/admin/inventory/adjustments",
+    {
+      headers,
+      data: {
+        kind: "full_bottle",
+        target_id: bottleId,
+        delta: "1",
+        version: balances.find(
+          (item: { target_id: string }) => item.target_id === bottleId,
+        ).version,
+        reason: "Unidad de prueba para mostrar el perfume completo",
+        operation_id: crypto.randomUUID(),
+      },
+    },
+  );
+  expect(stocked.status()).toBe(201);
+  const published = await page.request.patch(
+    `/api/v1/admin/products/${product.id}`,
+    { headers, data: { version: product.version, published: true } },
+  );
+  expect(published.status()).toBe(200);
+  await page.close();
+});
+
 for (const width of [320, 360, 390, 768, 1024, 1440, 1920]) {
   test(`solo accesibilidad reduce las animaciones del sitio a ${width}px`, async ({
     page,
@@ -86,6 +154,7 @@ for (const width of [320, 360, 390, 768, 1024, 1440, 1920]) {
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
 
+    await page.mouse.move(0, 0);
     await page.goto("/en/");
     await expect(toggle).toBeEnabled();
     await expect(carousel).toHaveAttribute("data-playing", "");

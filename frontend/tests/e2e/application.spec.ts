@@ -72,29 +72,33 @@ test("gestión real, inventario, imágenes y carrito sin reservar", async ({
     .fill("Fotografía de pruebas");
   await page.locator('#image-upload-form [type="submit"]').click();
   await expect(page.locator(".image-form[data-image-id]")).toHaveCount(1);
-  await page.goto("/es/admin/inventory?q=" + encodeURIComponent(name));
-  await expect(page.locator(".admin-table tbody tr")).toHaveCount(1);
-  let row = page.locator(".admin-table tbody tr").filter({ hasText: name });
-  await row.getByRole("button", { name: "Ajustar", exact: true }).click();
-  await page.locator("#stock-delta").fill("20");
-  await page.locator("#stock-reason").fill("Saldo de pruebas");
-  await page
-    .getByRole("button", { name: "Registrar ajuste", exact: true })
-    .click();
-  await expect(page).toHaveURL(/updated=1/);
-  await expect(page.locator("#stock-dialog")).not.toBeVisible();
-  await page
-    .getByRole("tab", { name: "Perfumes completos (unidades)", exact: true })
-    .click();
-  row = page.locator(".admin-table tbody tr").filter({ hasText: name });
-  await row.getByRole("button", { name: "Ajustar", exact: true }).click();
-  await page.locator("#stock-delta").fill("2");
-  await page.locator("#stock-reason").fill("Saldo de botellas de pruebas");
-  await page
-    .getByRole("button", { name: "Registrar ajuste", exact: true })
-    .click();
-  await expect(page).toHaveURL(/updated=1/);
-  await expect(page.locator("#stock-dialog")).not.toBeVisible();
+  await page.goto("/es/admin/inventory");
+  await page.locator("#f-q").fill(name);
+  await expect(page.locator(".inv-row")).toHaveCount(1);
+  await page.locator("#f-toggle").click();
+  for (const kind of ["bottle", "decant"]) {
+    await page.locator("#f-kind").selectOption(kind);
+    await expect(page.locator(`.inv-row[data-id="${productId}"]`)).toHaveCount(
+      1,
+    );
+  }
+  await page.locator("#f-kind").selectOption("");
+  await page.locator("#f-toggle").click();
+  await page.locator(".inv-row").click();
+  await expect(page.locator("#edtab-info")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.locator("#edtab-stock").click();
+  await page.locator("#ed-ml").fill("20");
+  await page.locator(`[data-units="${bottleId}"]`).fill("2");
+  await page.locator('[data-reason="reasonRestock"]').click();
+  await page.locator("#ed-reason").fill("Saldo de pruebas");
+  await page.locator("[data-save]").click();
+  await expect(page.locator("#toast")).toHaveText("Guardado · 2 cambios");
+  await expect(page.locator(".inv-row .inv-row-stock")).toHaveText(
+    "20 ml · 2 u.",
+  );
   await page.goto("/es/catalog/decants?q=" + encodeURIComponent(name));
   await expect(page.locator(".studio-card")).toHaveCount(1);
   await page.locator(".studio-card").click();
@@ -212,6 +216,31 @@ test("gestión real, inventario, imágenes y carrito sin reservar", async ({
   await page.locator(".cart-link").click();
   await expect(page.locator("#cart-notice")).toContainText("disponibilidad");
   await expect(page.locator("#continue-whatsapp")).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.goto("/es/catalog/decants?q=" + encodeURIComponent(name));
+  const soldCard = page.locator(".studio-card").filter({ hasText: name });
+  const badge = soldCard.locator(".stock-badge");
+  await expect(badge).toHaveText("Agotado");
+  const look = await badge.evaluate((node) => {
+    const card = node.closest(".studio-card")!;
+    const title = card.querySelector("strong")!.getBoundingClientRect();
+    const rect = node.getBoundingClientRect();
+    return {
+      color: getComputedStyle(node).color,
+      below: rect.top >= title.bottom - 1,
+      stripe: getComputedStyle(card).boxShadow,
+    };
+  });
+  expect(look.color).toBe("rgb(255, 138, 128)");
+  expect(look.below).toBe(true);
+  expect(look.stripe).toContain("198, 40, 40");
+  await soldCard.click();
+  await expect(page.locator("[data-add]")).toHaveAttribute("data-soldout", "");
+  await expect(page.locator("[data-add]")).toHaveCSS(
+    "color",
+    "rgb(255, 138, 128)",
+  );
+  await expect(page.locator("[data-add]")).toHaveCSS("opacity", "1");
   expect(
     await page.evaluate(
       () => JSON.parse(localStorage.getItem("beront.cart.v1") ?? "[]").length,

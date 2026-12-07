@@ -35,6 +35,8 @@ def install_security(app, settings):
             )
         ):
             request.max_content_length = 5 * 1024 * 1024 + 65536
+            # Werkzeug also applies this limit to its read buffer while streaming file parts.
+            request.max_form_memory_size = 5 * 1024 * 1024 + 65536
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             origin = request.headers.get("Origin")
             if origin and origin != settings.frontend_origin.rstrip("/"):

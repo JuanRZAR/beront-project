@@ -1,5 +1,88 @@
 # Memoria del proyecto BÉRONT
 
+## Pruebas por equipos — 6 de diciembre de 2026
+
+24 equipos y 5 perspectivas contra la compilación de producción: 104 de 104 en cuatro pasadas.
+Corregido: el aviso del mínimo no aparecía en producción por la CSP (script incrustado; ahora se
+importa desde `studio.ts`) y dos problemas de foco con teclado. Lección: probar también la
+compilación de producción, porque el servidor de desarrollo no incrusta scripts. Detalle en
+`docs/AUDITORIA.md`.
+
+## Auditoría general — 6 de diciembre de 2026
+
+Corregidos: creación idempotente de fichas de Inventario (AUD-13), áreas táctiles de 24 px
+(AUD-14) y un comentario fuera de norma (AUD-15). Pendientes de decisión: reintento de guardados
+sin existencias (requiere migración), cotizaciones firmadas antes del mínimo, aviso del mínimo en
+la ficha individual y avisos de dependencias de desarrollo. Detalle en `docs/AUDITORIA.md`.
+
+## «Agotado» en rojo (R01-D) — integrado el 6 de diciembre de 2026
+
+Etiqueta con contorno y texto rojo claro bajo el precio, tarjeta con franja roja y foto en gris,
+botón «Agotado» con contorno rojo. El rojo es color de estado (`--color-state-soldout*`), no de
+marca. Ajuste previo del mismo día: el aviso del mínimo se centra en computadoras. Detalle en
+`docs/DESIGN_APPROVALS.md`. El servidor de prototipos 4392 se detuvo al aprobarse.
+
+## Pedido mínimo de decants (R01-B) — integrado el 6 de diciembre de 2026
+
+Mínimo de USD 15.00 solo sobre la suma de decants en productos, sin envío; los perfumes completos
+no cuentan ni tienen mínimo. Fijo en el backend (`DECANT_MINIMUM`). Bloquea WhatsApp (enlace nulo
+y mensaje) y la compra (422 `DECANT_MINIMUM`). Aviso de primera visita en Decants, recordado solo
+al aceptar. Detalle y verificación en `docs/DESIGN_APPROVALS.md`. El servidor de prototipos 4391
+se detuvo al aprobarse.
+
+## Ficha única de Inventario R05-A — integrada el 1 de diciembre de 2026
+
+El propietario aprueba la variante A: nombre en Datos y «Guardar cambios». Se retira la edición en
+la cabecera. `PUT /admin/inventory/products/{id}` acepta `details` y `house` en la misma
+transacción; la publicación se aplica al final del guardado para admitir presentaciones nuevas.
+Archivar oculta; recuperar deja oculto. El listado incluye archivados. Productos sigue en el
+panel hasta aprobar su retirada. Auditoría, pruebas y pendientes en `docs/AUDITORIA.md`
+(1 de diciembre). El servidor de prototipos 4367 se detuvo al aprobarse. Contradicción abierta:
+`CLAUDE.md` permite pruebas con servicios temporales; `AGENTS.md`, `ARCHITECTURE.md` y `LOCAL.md`
+lo reservan al propietario.
+
+## Comparación A/B del nombre — elección pendiente, 21 de noviembre de 2026
+
+El propietario solicita ver ambas propuestas antes de decidir. Comparador en
+`design/prototypes/admin-inventory-comparar-nombre.html`: A muestra el nombre en Datos y
+B lo edita junto a la foto. Comparten R05, datos simulados y funciones. Verificados 1248
+estados de las variantes y 99 del comparador en Chromium, Firefox y WebKit. Se abre la
+comparación en una pestaña nueva de Chrome. No se modifica la aplicación en esta revisión;
+su ajuste de cabecera ya integrado se conserva mientras se decide. La unificación completa
+y la retirada de Productos siguen pendientes. El servidor de prototipos 4367 permanece
+durante la revisión y debe detenerse al aprobarla o cerrarla.
+
+## Nombre del perfume desde la cabecera — integrado el 21 de noviembre de 2026
+
+Por instrucción específica del propietario sobre su captura del panel real, se añade «Editar
+nombre» junto al nombre y la fotografía de Inventario, con «Guardar nombre» y «Cancelar».
+Usa el PATCH de catálogo existente y conserva UUID y slug. La respuesta actualiza la versión,
+la lista y los movimientos cargados sin perder el borrador de stock. El nombre canónico lo leen
+decants, completos, inventario y carrito; no renombrar instantáneas históricas de pedidos ni
+cotizaciones firmadas. Verificadas 12 regresiones de navegador con escrituras simuladas,
+31 unitarias, tipos, lint y formato, más una lectura real consistente de Million Gold.
+
+Este ajuste de cabecera está integrado. El resto del prototipo R05 y la retirada de Productos
+continúan pendientes de aprobación e integración. R05 se actualiza con la misma ubicación del
+nombre y se verifican de nuevo sus 624 estados con la edición de cabecera abierta.
+
+## Inventario como ficha única — 21 de noviembre de 2026, integración pendiente
+
+El propietario aclara que se mantiene Inventario: debe incorporar las funciones de Productos
+(edición de datos, visibilidad, archivo y recuperación). Productos se retirará del panel solo
+cuando la unificación esté completa y verificada. Decide archivar y recuperar todos los perfumes;
+no introducir borrado definitivo. El catálogo del backend se conserva.
+
+Prototipo R05 en `design/prototypes/admin-inventory-unificado.html` y revisión por dispositivos
+en `admin-inventory-unificado-dispositivos.html`; simula cambios en memoria. Verificados 624
+estados y sus flujos en tres motores. **Pendiente de aprobación visual explícita** según la regla
+9 de `AGENTS.md`; solo se ha integrado la edición del nombre en la cabecera; no se ha retirado Productos.
+
+El servidor de revisión R05 escucha en `127.0.0.1:4367`, limitado a los prototipos y sus recursos.
+Debe detenerse al aprobar el prototipo o cerrar la revisión. Los servidores de aplicación los
+inicia el propietario: si falta alguno, solo avisar; no iniciar copias ni harness con servidores,
+según la regla 17 vigente de `AGENTS.md`.
+
 ## Animaciones independientes del sistema — 14 de noviembre de 2026
 
 El propietario solicita mantener las animaciones aunque el sistema operativo las tenga

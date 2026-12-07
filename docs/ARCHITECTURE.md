@@ -3,8 +3,36 @@
 Estado: arquitectura aprobada por el propietario el 23 de octubre de 2026.
 Entorno: ejecución local y despliegue en el VPS compartido según «Despliegue en el VPS».
 La aprobación arquitectónica no aprueba los prototipos visuales.
-Conexión vigente en este equipo: `beront-bd`, PostgreSQL de Docker en `127.0.0.1:5432`,
+Conexión vigente en este equipo: `beront-bd2`, PostgreSQL 18 de Postgres.app en `127.0.0.1:5432`,
 para ejecución y migraciones, según `backend/.env`.
+
+## Inventario como ficha única R05-A, 1 de diciembre de 2026
+
+El propietario aprueba la variante A: el nombre se edita en la pestaña Datos y se aplica con
+«Guardar cambios». Se retira el editor del nombre en la cabecera y su `PATCH` desde Inventario
+(el endpoint de catálogo se conserva para Productos). Datos es la pestaña inicial de la ficha.
+`PUT /api/v1/admin/inventory/products/{id}` acepta `details` (nombre, casa elegida o nueva,
+slug, público, descripciones, acordes, usos, perfiles, `published`, `archived` y `sold_out`)
+y `house` (edición de la casa elegida con versión) en la misma transacción que existencias,
+presentaciones y fotos. Archivar fuerza `published=false`; recuperar deja el perfume oculto
+y la publicación es explícita. Pasar a publicado exige una foto y una presentación activa.
+Se validan slug único, nombre único por casa, público activo y opciones activas; las opciones
+inactivas ya vinculadas se conservan. El listado de la ficha incluye perfumes archivados para
+recuperarlos. UUID, pedidos, cotizaciones firmadas y movimientos se conservan. Sin cambios de
+esquema, migraciones ni dependencias. Productos sigue disponible hasta verificar la
+unificación y obtener la aprobación de su retirada.
+
+## Gestión de servidores locales, 21 de noviembre de 2026
+
+El propietario inicia backend, frontend y servicios de infraestructura. El agente solo
+puede iniciar servidores para los prototipos de `design/`, en puertos libres, y los detiene
+en cuanto se aprueben los prototipos o finalice su revisión. No inicia copias alternativas
+ni ejecuta pruebas que arranquen servicios automáticamente. Si al retomar el trabajo
+detecta un servidor necesario detenido, solo avisa al propietario para que lo levante.
+Las verificaciones que dependan de él quedan pendientes hasta que esté disponible.
+La regla completa está en el apartado 17 de `AGENTS.md`; los comandos de macOS y VS Code
+están en `docs/LOCAL.md`. Esta decisión sustituye el permiso anterior para iniciar
+servidores temporales de aplicación y pruebas; conserva el aislamiento de datos exigido.
 
 ## Despliegue en el VPS, 15 de noviembre de 2026
 
@@ -718,6 +746,19 @@ Todas las rutas siguientes llevan prefijo /api/v1:
 - GET/POST /admin/brands, PATCH /admin/brands/{id}.
 - POST /admin/products/{id}/images, PATCH/DELETE /admin/images/{id}.
 - GET /admin/inventory, /admin/inventory/movements, POST /admin/inventory/adjustments.
+- GET/POST /admin/inventory/products, PUT /admin/inventory/products/{id} (ficha del panel,
+  aprobada el 20 de noviembre de 2026; R05-A el 1 de diciembre de 2026). El listado devuelve
+  todos los perfumes, también archivados, con datos, clasificaciones, estado, presentaciones,
+  fotos y saldos con versión. PUT aplica en una sola transacción datos y estado (`details`),
+  casa (`house`), precios,
+  estados (`sale`, `soldout`, `off`), medidas nuevas (crea la presentación global si falta),
+  existencias absolutas con versión y motivo obligatorio, y la lista ordenada de fotos de la
+  biblioteca; `operation_id` deriva las claves de los movimientos y un reintento devuelve
+  `meta.replayed`. POST crea casa opcional, perfume en borrador, presentaciones, existencia
+  inicial («Existencia inicial»), clasificaciones y fotos; con `publish` exige foto y
+  presentación activa.
+  El filtro de presentación del panel incluye cada perfume en los tipos que tenga
+  configurados: si tiene decants y completos, aparece en ambos filtros.
 - GET /media/{archivo} queda fuera de /api/v1 y verifica visibilidad.
 
 Entrada de carrito:
@@ -725,7 +766,13 @@ Entrada de carrito:
 {"locale":"es","items":[{"variant_id":"d4f8c5e0-5d30-43d4-89d2-cd7aa94101af","quantity":2}]}
 ```
 Salida: data.currency, data.items (id, marca, producto, tipo, volume_ml, quantity, unit_price,
-line_total), data.total, data.whatsapp_url.
+line_total), data.total, data.whatsapp_url, data.decant_subtotal, data.decant_minimum y
+data.decant_shortfall.
+Pedido mínimo de decants (aprobado el 6 de diciembre de 2026): la suma de decants en productos,
+sin envío, debe llegar a USD 15.00 (`DECANT_MINIMUM` en `cart/domain/policies.py`, fijo en el
+backend). Los perfumes completos no cuentan ni tienen mínimo. Si falta, la cotización del
+carrito devuelve el faltante y `whatsapp_url` nulo; POST /checkout/quote y POST /orders
+responden 422 `DECANT_MINIMUM` (también con una cotización firmada que no lo cumpla).
 Importes y ml como cadenas decimales; nunca confiar en precios enviados por el navegador.
 Máximo 20 presentaciones distintas y 1..20 unidades tras consolidar duplicados.
 Mensaje: marca, perfume, tipo, ml, cantidad, subtotales, total de productos.
@@ -746,7 +793,9 @@ Filtros: q, kind, brand_id, classification, audience, volume_ml, min_price, max_
 available, sort, page, page_size, locale.
 AND entre dimensiones; OR entre valores de una dimensión. Precio/tamaño deben coincidir
 en la misma presentación. Precio desde y ordenamiento usan las presentaciones coincidentes.
-Agotados visibles salvo filtro available. Orden name, price_asc, price_desc.
+Agotados visibles salvo filtro available, excepto perfumes completos: una presentación completa
+con 0 unidades o marcada agotada no se muestra en listados, ficha ni filtros, y el perfume sale de
+Perfumes completos si no le queda ninguna (decisión del 20 de noviembre de 2026). Orden name, price_asc, price_desc.
 Página 24, máximo 48. Rechazar parámetros desconocidos. Nombre/casa en búsqueda textual.
 
 ## F. OWASP Top 10:2025
@@ -770,6 +819,13 @@ CSRF en login/logout y mutaciones admin; quote público exento.
 JSON máximo 64 KiB. Imagen JPEG/PNG/WebP máximo 5 MiB y 12,5 MP, cinco por perfume; se procesa una a la vez.
 Prohibir SVG subido; SVG de iconos/marca revisado como recurso del proyecto.
 Generar nombres en servidor, recodificar y retirar EXIF/metadatos. Archivos fuera del código.
+Fotos de perfume subidas desde el panel (ficha y biblioteca), 20 de noviembre de 2026: el
+propietario sube la foto ya tratada (frasco sin fondo). El servidor recorta los márgenes
+transparentes y reduce a 1200 px de alto sin ampliar; WebP sin pérdida si hay transparencia.
+No quita fondos: una foto opaca se guarda tal cual, solo reducida. Totalmente transparente:
+`IMAGE_EMPTY`. No se aplica a comprobantes ni a la importación de la semilla o de recortes aprobados.
+Las rutas de subida elevan también el límite de memoria de formulario al de la subida, porque
+Werkzeug 3.1 lo aplica al búfer de lectura de los archivos.
 Fotografías de borradores/archivados solo para admin.
 Cabeceras CSP, nosniff, referencias y anti-iframe; excepciones de desarrollo solo loopback.
 Cache-Control no-store para administración, sesión y carrito.
@@ -1043,15 +1099,26 @@ Actualizar documentación cuando cambie un contrato aprobado.
 Trabajar en ejecución local; el despliegue sigue «Despliegue en el VPS» de docs/ARCHITECTURE.md.
 
 ## 17. Servidores locales y migraciones
-No detener, reiniciar ni reemplazar los servidores de backend y frontend que el
-propietario tenga levantados.
-Para revisar o probar, usar el backend del propietario y levantar otro servidor de
-frontend en un puerto libre; detenerlo al terminar.
+El propietario inicia los servidores de backend, frontend y servicios de infraestructura.
+El agente solo puede iniciar servidores para servir los prototipos de design/, en puertos
+libres. Detenerlos en cuanto el propietario apruebe el prototipo y también al finalizar
+o cancelar su revisión.
+No iniciar, reiniciar ni reemplazar los servidores del proyecto, ni crear copias
+alternativas para revisar o probar. No detener los servidores del propietario salvo
+solicitud explícita suya.
+Si al iniciar o retomar el trabajo en cualquier sesión se detecta que un servidor necesario
+está detenido, solo avisar al propietario e indicar cuál debe levantar según docs/LOCAL.md.
+No levantarlo ni pedir autorización para hacerlo en su lugar.
+Para revisar o probar, usar los servidores que el propietario haya levantado.
+No ejecutar comandos, fixtures ni harness de pruebas que inicien automáticamente backend,
+frontend, PostgreSQL u otros servicios; el propietario debe ejecutar esas comprobaciones.
+Si una verificación requiere un servidor detenido, informar que queda pendiente.
 Las pruebas que necesiten datos propios (existencias, pedidos) usan una base y
-servidores temporales, nunca la base del propietario.
+servidores temporales preparados y levantados por el propietario, nunca su base de negocio.
 Las migraciones Alembic que requieran los cambios propios se generan desde los
 modelos, se revisan y se aplican a la base local sin pedir confirmación adicional;
-siguen vigentes las reglas del apartado 13.
+si la base está detenida, solo avisar al propietario. Siguen vigentes las reglas del
+apartado 13.
 
 ## 18. Entorno del propietario
 El propietario programa en macOS (Apple Silicon).

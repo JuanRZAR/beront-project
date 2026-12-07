@@ -12,6 +12,9 @@ from beront.shared.domain.errors import DomainError
 
 def image_stream(*, transparent=False):
     image = Image.new("RGBA" if transparent else "RGB", (12, 18), "#426789")
+    if not transparent:
+        image = Image.new("RGB", (24, 36), "white")
+        image.paste("#426789", (6, 9, 18, 27))
     if transparent:
         image.putpixel((0, 0), (31, 85, 162, 0))
         image.putpixel((1, 1), (192, 163, 98, 127))

@@ -36,6 +36,13 @@ class CatalogQueryFacade:
         self.require_stock = require_stock
 
     @staticmethod
+    def _hidden_bottles(products, repository):
+        """Full bottles without units or marked sold out are not shown in the store."""
+        bottles = [v for p in products for v in p.variants if v.kind == "full_bottle"]
+        units = repository.amounts("full_bottle", [v.id for v in bottles]) if bottles else {}
+        return {v.id for v in bottles if v.sold_out or units.get(v.id, Decimal("0")) <= 0}
+
+    @staticmethod
     def _availability(products, repository, *, require_stock=True):
         availability = {}
         if require_stock:
@@ -70,8 +77,13 @@ class CatalogQueryFacade:
                 availability = self._availability(
                     products, uow.stock, require_stock=private or self.require_stock
                 )
+                hidden = set() if private else self._hidden_bottles(products, uow.stock)
                 for product in products:
-                    variants = matching_variants(product, filters, private=private)
+                    variants = [
+                        v
+                        for v in matching_variants(product, filters, private=private)
+                        if v.id not in hidden
+                    ]
                     if filters.get("available") is not None:
                         variants = [
                             v for v in variants if availability[v.id] == filters["available"]
@@ -111,7 +123,12 @@ class CatalogQueryFacade:
             product = uow.catalog.by_slug(slug)
             if not product.visible:
                 raise NotFound()
-            variants = [v for v in product.variants if v.active and v.presentation_active]
+            hidden = self._hidden_bottles([product], uow.stock)
+            variants = [
+                v
+                for v in product.variants
+                if v.active and v.presentation_active and v.id not in hidden
+            ]
             return ProductView(
                 product,
                 variants,
@@ -123,9 +140,12 @@ class CatalogQueryFacade:
             sizes, houses = set(), {}
             offset = 0
             while products := uow.catalog.candidates({}, offset=offset, limit=100):
+                hidden = self._hidden_bottles(products, uow.stock)
                 for product in products:
                     houses[product.brand_id] = product.brand_name
-                    sizes.update(v.volume_ml for v in product.variants if v.active)
+                    sizes.update(
+                        v.volume_ml for v in product.variants if v.active and v.id not in hidden
+                    )
                 offset += len(products)
                 if len(products) < 100:
                     break

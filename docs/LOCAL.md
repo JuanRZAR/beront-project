@@ -1,5 +1,50 @@
 # Ejecución y verificación local
 
+## Uso diario en macOS desde VS Code, 21 de noviembre de 2026
+
+El entorno vigente usa PostgreSQL 18 de Postgres.app en `127.0.0.1:5432`, con la base
+existente `beront-bd2`, según `backend/.env`. El frontend usa `http://localhost:4322` y
+su proxy apunta por defecto al backend en `http://127.0.0.1:5000`. Esta sección prevalece
+sobre los registros históricos de Docker y otras bases que aparecen más abajo.
+
+1. Abrir Postgres.app, seleccionar el servidor PostgreSQL 18 existente y pulsar **Start**
+   si está detenido. No crear otra base ni volver a importar el catálogo para el uso diario.
+2. En VS Code, abrir la carpeta `beront-project` mediante **Archivo → Abrir carpeta**.
+3. Abrir **Terminal → Nueva terminal**, usando zsh. Desde la raíz del proyecto, iniciar
+   el backend:
+
+   ```sh
+   cd backend
+   uv run --locked beront run --host 127.0.0.1 --port 5000
+   ```
+
+4. Mantener esa terminal abierta y crear otra con el botón **+** del panel Terminal.
+   Desde la raíz del proyecto, iniciar el frontend:
+
+   ```sh
+   cd frontend
+   bun run dev --port 4322
+   ```
+
+5. Abrir `http://localhost:4322/es/`. El acceso administrativo está en
+   `http://localhost:4322/es/admin/login`; el backend responde en
+   `http://127.0.0.1:5000/health`.
+
+Cada servidor mantiene ocupada su terminal mientras se ejecuta. `uv` usa el entorno
+virtual del backend sin activarlo manualmente. `backend/.env` ya define
+`FRONTEND_ORIGIN=http://localhost:4322`; usar ese mismo origen en el navegador.
+Para detener frontend y backend, pulsar **Control+C** en cada terminal. PostgreSQL
+se detiene desde Postgres.app con **Stop**. Los datos se conservan.
+
+Si faltan dependencias, ejecutar `uv sync --locked` desde `backend/` y
+`bun install --frozen-lockfile` desde `frontend/` antes de iniciar los servidores.
+
+Según el apartado 17 de `AGENTS.md`, el propietario inicia los servicios del proyecto.
+Si el agente detecta alguno detenido al retomar el trabajo, solo lo avisa e indica cuál
+debe levantarse. Solo puede iniciar servidores para prototipos de `design/` y debe
+detenerlos al aprobarse el prototipo o finalizar su revisión. Las pruebas que arrancan
+servicios automáticamente las ejecuta el propietario; nunca usan su base de negocio.
+
 ## Validación para el VPS, 15 de noviembre de 2026
 
 Preparación según «Despliegue en el VPS» de docs/ARCHITECTURE.md y la guía 02 de
@@ -81,27 +126,27 @@ El contenedor que estaba activo, `deploy-dev-db-1`, se detuvo por solicitud expr
 conservando sus datos. Los dos contenedores nuevos permanecen activos. Para iniciarlos
 en otra sesión, con el motor Docker disponible:
 
-```powershell
+```sh
 docker start beront-postgres beront-mailpit
 ```
 
 Desde la raíz del proyecto, en una terminal para el backend:
 
-```powershell
-Set-Location .\backend
+```sh
+cd backend
 uv run --locked beront run --host 127.0.0.1 --port 5000
 ```
 
 Desde la raíz, en otra terminal para el frontend:
 
-```powershell
-Set-Location .\frontend
+```sh
+cd frontend
 bun run dev --port 4322
 ```
 
 Abrir `http://localhost:4322/es/`. Para detener estos servicios de infraestructura:
 
-```powershell
+```sh
 docker stop beront-postgres beront-mailpit
 ```
 
@@ -157,22 +202,21 @@ desde `backend/`. El perfil habitual del mismo script mantiene la tienda complet
 - Python 3.14, fijado en backend/.python-version.
 - uv.
 - PostgreSQL 18 y sus herramientas de línea de comandos.
-- Bun. En PowerShell puede utilizarse bun.cmd si la política de ejecución bloquea bun.ps1.
-
-No cambiar la política de seguridad de PowerShell para ejecutar este proyecto.
+- Bun.
+- macOS (Apple Silicon), con zsh en la terminal integrada de VS Code.
 
 ## Dependencias
 
 Desde backend/:
 
-```powershell
+```sh
 uv sync --locked
 ```
 
 Desde frontend/:
 
-```powershell
-bun.cmd install --frozen-lockfile
+```sh
+bun install --frozen-lockfile
 ```
 
 uv.lock y bun.lock contienen las versiones verificadas.
@@ -223,7 +267,7 @@ Copiar backend/.env.example a backend/.env y completar los valores localmente:
 | SECRET_KEY | Secreto aleatorio de al menos 32 caracteres. |
 | DATABASE_URL | PostgreSQL local, driver postgresql+psycopg y rol beront_app. |
 | MIGRATION_DATABASE_URL | Misma base con el rol beront_migrator. |
-| FRONTEND_ORIGIN | http://localhost:4321. |
+| FRONTEND_ORIGIN | http://localhost:4322. |
 | SMTP_HOST | Servidor SMTP local para recuperar códigos de pedido. Vacío desactiva la recuperación. |
 | SMTP_PORT | Puerto del servidor SMTP; 25 si se omite. |
 | SMTP_SECURITY | `none`, `starttls` o `ssl`; `none` si se omite. |
@@ -258,7 +302,7 @@ Todos los comandos de administración usan `uv run beront <comando>` desde `back
 
 Desde backend/:
 
-```powershell
+```sh
 uv run beront migrate
 uv run alembic check
 uv run beront createsuperuser
@@ -283,7 +327,7 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA beront_api TO beront_app;
 
 Para recuperar acceso localmente:
 
-```powershell
+```sh
 uv run beront reset-password NOMBRE_DE_USUARIO
 ```
 
@@ -294,13 +338,13 @@ No existe registro público ni recuperación por correo.
 
 Desde `backend/`, verificar sin acceder a la base:
 
-```powershell
+```sh
 uv run beront importar-catalogo --solo-validar
 ```
 
 Después de migrar y crear el administrador, importar:
 
-```powershell
+```sh
 uv run beront importar-catalogo
 ```
 
@@ -396,8 +440,8 @@ los comprobantes permanecen privados. Las cifras de la portada proceden del cat�
 
 Desde backend/:
 
-```powershell
-uv run beront run
+```sh
+uv run --locked beront run --host 127.0.0.1 --port 5000
 ```
 
 Mantener FLASK_DEBUG desactivado.
@@ -406,9 +450,9 @@ La configuración y las conexiones son exclusivamente locales.
 
 Comprobaciones públicas:
 
-```powershell
-Invoke-RestMethod http://127.0.0.1:5000/api/v1/catalog/facets
-Invoke-RestMethod http://127.0.0.1:5000/api/v1/catalog/products
+```sh
+curl --fail --silent --show-error http://127.0.0.1:5000/api/v1/catalog/facets
+curl --fail --silent --show-error http://127.0.0.1:5000/api/v1/catalog/products
 ```
 
 El catálogo estará vacío hasta que el administrador cree y publique productos.
@@ -500,12 +544,12 @@ y reembolsos de ventas confirmadas no se implementaron en esta etapa.
 
 Desde frontend/:
 
-```powershell
-bun.cmd run dev
+```sh
+bun run dev --port 4322
 ```
 
-Abrir http://localhost:4321/es/ . El acceso administrativo está en
-http://localhost:4321/es/admin/login . El origen utilizado debe coincidir
+Abrir http://localhost:4322/es/ . El acceso administrativo está en
+http://localhost:4322/es/admin/login . El origen utilizado debe coincidir
 con FRONTEND_ORIGIN del backend para las operaciones protegidas por CSRF.
 
 El frontend funciona con Astro SSR y Bun, y envía /api/ y /media/ al backend local.
@@ -520,10 +564,10 @@ La barra interna de desarrollo de Astro está desactivada.
 
 Desde backend/:
 
-```powershell
+```sh
 uv run ruff check src tests
 uv run ruff format --check src tests
-uv run pytest --cov=beront --cov-report=term-missing
+POSTGRES_BIN=/Applications/Postgres.app/Contents/Versions/18/bin uv run --locked pytest --cov=beront --cov-report=term-missing
 ```
 
 Las pruebas de integración:
@@ -535,12 +579,13 @@ Las pruebas de integración:
 - No usan DATABASE_URL ni la base comercial.
 
 POSTGRES_BIN permite indicar la carpeta que contiene initdb y pg_ctl.
-En Windows se detecta por defecto C:\Program Files\PostgreSQL\18\bin.
-El contexto de ejecución debe permitir iniciar PostgreSQL local.
+En macOS con Postgres.app, usar `/Applications/Postgres.app/Contents/Versions/18/bin`.
+El propietario ejecuta las pruebas de integración porque inician PostgreSQL local;
+el agente no puede arrancar esos servicios, según el apartado 17 de `AGENTS.md`.
 
 Para nuevos cambios del esquema, modificar primero los modelos y ejecutar:
 
-```powershell
+```sh
 uv run alembic revision --autogenerate -m "descripcion tecnica"
 ```
 
@@ -551,14 +596,14 @@ No modificar revisiones que ya se hayan aplicado.
 
 Desde frontend/:
 
-```powershell
-bun.cmd x --bun playwright install chromium firefox webkit
-bun.cmd run check
-bun.cmd run lint
-bun.cmd run format
-bun.cmd run build
-bun.cmd run test
-bun.cmd run test:app
+```sh
+bun x --bun playwright install chromium firefox webkit
+bun run check
+bun run lint
+bun run format
+bun run build
+bun run test
+POSTGRES_BIN=/Applications/Postgres.app/Contents/Versions/18/bin bun run test:app
 ```
 
 bun run test verifica el carrito persistente, la vista previa decimal exacta de inventario,
@@ -581,7 +626,7 @@ Los plugins Astro de ESLint y Prettier están fijados a versiones compatibles co
 ## Auditorías
 
 Desde backend/: uv run pip-audit --local --progress-spinner off.
-Desde frontend/: bun.cmd audit.
+Desde frontend/: bun audit.
 
 El paquete local beront no está publicado en PyPI y se excluye de la consulta
 de avisos de paquetes públicos. Su código se verifica mediante las pruebas y revisión local.

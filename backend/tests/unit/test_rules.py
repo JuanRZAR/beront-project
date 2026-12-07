@@ -1,14 +1,22 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from io import BytesIO
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 from uuid import uuid4
 
 import pytest
 from PIL import Image
 
+from beront.modules.cart.application.build_quote import BuildCartQuote
 from beront.modules.cart.domain.entities import CartQuote, QuoteLine
-from beront.modules.cart.domain.policies import consolidate_items
+from beront.modules.cart.domain.policies import (
+    DECANT_MINIMUM,
+    consolidate_items,
+    decant_shortfall,
+    decant_subtotal,
+    ensure_decant_minimum,
+)
 from beront.modules.cart.infrastructure.whatsapp import WhatsAppLinkBuilder
 from beront.modules.catalog.domain.entities import Product, Variant
 from beront.modules.catalog.domain.policies import ensure_publishable, ensure_version
@@ -184,6 +192,71 @@ def test_whatsapp_separates_products_and_preserves_precise_amounts(locale):
     assert ("Unit price: USD 12.35" if locale == "en" else "Precio unitario: USD 12.35") in text
 
 
+def test_decant_minimum_counts_only_decants():
+    assert DECANT_MINIMUM == Decimal("15.00")
+    lines = [("decant", Decimal("9.55")), ("full_bottle", Decimal("80.00"))]
+    assert decant_subtotal(lines) == Decimal("9.55")
+    assert decant_shortfall(Decimal("9.55")) == Decimal("5.45")
+    assert decant_shortfall(Decimal("15.00")) == Decimal("0.00")
+    assert decant_shortfall(Decimal("0.00")) == Decimal("0.00")
+    with pytest.raises(DomainError) as error:
+        ensure_decant_minimum(Decimal("14.99"))
+    assert error.value.code == "DECANT_MINIMUM"
+    ensure_decant_minimum(Decimal("15.00"))
+    ensure_decant_minimum(decant_subtotal([("full_bottle", Decimal("80.00"))]))
+
+
+def _selection(kind, price, quantity=1):
+    variant = SimpleNamespace(
+        id=uuid4(),
+        kind=kind,
+        volume_ml=Decimal("10.00"),
+        price=Decimal(price),
+        active=True,
+        presentation_active=True,
+        sold_out=False,
+    )
+    product = SimpleNamespace(
+        brand_name="Casa", name="Perfume", slug="casa-perfume", images=[], variants=[variant]
+    )
+    return product, variant, quantity
+
+
+class _Catalog:
+    def __init__(self, selected):
+        self.selected = selected
+
+    def quote_selection(self, quantities):
+        return self.selected, []
+
+
+@pytest.mark.parametrize(
+    ("selected", "expected_url", "shortfall"),
+    [
+        ([_selection("decant", "9.55")], None, "5.45"),
+        ([_selection("decant", "7.50", 2)], "https://wa.me/1?text=x", "0.00"),
+        ([_selection("decant", "5.00"), _selection("full_bottle", "80.00")], None, "10.00"),
+        ([_selection("full_bottle", "12.00")], "https://wa.me/1?text=x", "0.00"),
+    ],
+)
+def test_quote_withholds_whatsapp_below_decant_minimum(selected, expected_url, shortfall):
+    whatsapp = SimpleNamespace(build=lambda lines, locale: "https://wa.me/1?text=x")
+    items = [{"variant_id": str(v.id), "quantity": q} for _, v, q in selected]
+    quote = BuildCartQuote(_Catalog(selected), whatsapp).execute(items, "es")
+    assert quote.whatsapp_url == expected_url
+    assert quote.decant_shortfall == Decimal(shortfall)
+    assert quote.configuration_error is None
+
+
+def test_quote_below_minimum_still_reports_missing_whatsapp():
+    whatsapp = SimpleNamespace(build=lambda lines, locale: None)
+    selected = [_selection("decant", "3.00")]
+    items = [{"variant_id": str(selected[0][1].id), "quantity": 1}]
+    quote = BuildCartQuote(_Catalog(selected), whatsapp).execute(items, "es")
+    assert quote.whatsapp_url is None
+    assert quote.configuration_error == "WHATSAPP_NOT_CONFIGURED"
+
+
 def test_image_normalization(tmp_path):
     store = LocalImageStorage(tmp_path)
     source = BytesIO()
@@ -272,3 +345,70 @@ def test_image_normalization_preserves_transparency_and_pixels(tmp_path, palette
     with Image.open(store.path(filename)) as image:
         assert image.format == "WEBP"
         assert image.convert("RGBA").tobytes() == expected
+
+
+def bottle_photo(size=(400, 600), background="white", fmt="PNG"):
+    image = Image.new("RGB", size, background)
+    width, height = size
+    image.paste("#2E4A7A", (width // 3, height // 4, 2 * width // 3, 9 * height // 10))
+    image.paste("#C9C9C9", (5 * width // 12, height // 8, 7 * width // 12, height // 4))
+    source = BytesIO()
+    image.save(source, fmt)
+    source.seek(0)
+    return source
+
+
+@pytest.mark.parametrize("fmt", ["PNG", "JPEG"])
+def test_opaque_bottle_photo_keeps_its_background(tmp_path, fmt):
+    store = LocalImageStorage(tmp_path)
+    with Image.open(store.path(store.save(bottle_photo(fmt=fmt), bottle=True))) as image:
+        assert image.size == (400, 600) and image.mode == "RGB"
+        assert all(value > 240 for value in image.getpixel((0, 0)))
+
+
+def test_bottle_photo_is_scaled_to_standard_height_without_upscaling(tmp_path):
+    store = LocalImageStorage(tmp_path)
+    with Image.open(store.path(store.save(bottle_photo((1600, 3000)), bottle=True))) as image:
+        assert image.size == (640, 1200)
+    with Image.open(store.path(store.save(bottle_photo((200, 300)), bottle=True))) as image:
+        assert image.size == (200, 300)
+
+
+def test_transparent_bottle_keeps_its_pixels_and_is_trimmed(tmp_path):
+    store = LocalImageStorage(tmp_path)
+    original = Image.new("RGBA", (20, 30), (0, 0, 0, 0))
+    original.paste((112, 44, 7, 255), (5, 4, 15, 26))
+    original.putpixel((5, 3), (192, 163, 98, 127))
+    source = BytesIO()
+    original.save(source, "PNG")
+    source.seek(0)
+    with Image.open(store.path(store.save(source, bottle=True))) as image:
+        assert image.size == (10, 23)
+        assert image.convert("RGBA").tobytes() == original.crop((5, 3, 15, 26)).tobytes()
+
+
+def test_tall_transparent_bottle_is_trimmed_then_scaled(tmp_path):
+    store = LocalImageStorage(tmp_path)
+    original = Image.new("RGBA", (900, 3000), (0, 0, 0, 0))
+    original.paste((112, 44, 7, 255), (300, 200, 600, 2600))
+    source = BytesIO()
+    original.save(source, "PNG")
+    source.seek(0)
+    with Image.open(store.path(store.save(source, bottle=True))) as image:
+        assert image.size == (150, 1200)
+
+
+def test_fully_transparent_photo_is_rejected(tmp_path):
+    store = LocalImageStorage(tmp_path)
+    empty = BytesIO()
+    Image.new("RGBA", (40, 40), (0, 0, 0, 0)).save(empty, "PNG")
+    empty.seek(0)
+    with pytest.raises(DomainError, match="transparente"):
+        store.save(empty, bottle=True)
+    assert not list(store.staging.iterdir())
+
+
+def test_receipts_and_imports_are_not_cut_out(tmp_path):
+    store = LocalImageStorage(tmp_path)
+    with Image.open(store.path(store.save(bottle_photo()))) as image:
+        assert image.size == (400, 600) and image.mode == "RGB"

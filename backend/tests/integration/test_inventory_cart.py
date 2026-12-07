@@ -237,8 +237,12 @@ def test_bottle_partial_sale_and_zero_stock(client, auth, sample):
     )
     assert response.status_code == 201
     detail = client.get("/api/v1/catalog/products/" + product.slug).json["data"]
-    assert not next(v for v in detail["variants"] if v["kind"] == "full_bottle")["available"]
+    assert not any(v["kind"] == "full_bottle" for v in detail["variants"])
     assert next(v for v in detail["variants"] if v["kind"] == "decant")["available"]
+    bottles = client.get("/api/v1/catalog/products?kind=full_bottle").json["data"]
+    assert all(row["id"] != str(product.id) for row in bottles)
+    decants = client.get("/api/v1/catalog/products?kind=decant").json["data"]
+    assert any(row["id"] == str(product.id) for row in decants)
 
 
 def test_inventory_transaction_rolls_back_all(app, admin, sample, monkeypatch):
@@ -292,6 +296,31 @@ def test_quote_aggregate_stock_and_no_inventory_mutation(app, client, sample, da
         assert uow.stock.balance("decant", product.id).amount == Decimal("20")
     with database[2].connect() as connection:
         assert connection.scalar(text("SELECT count(*) FROM stock_movements")) == 2
+
+
+def test_quote_withholds_whatsapp_until_decants_reach_minimum(app, client, sample):
+    _, variants = sample
+    app.extensions["beront"].quote.whatsapp = WhatsAppLinkBuilder("00000000")
+
+    def quote(*lines):
+        items = [{"variant_id": str(variants[i].id), "quantity": q} for i, q in lines]
+        response = client.post("/api/v1/cart/quote", json={"items": items})
+        assert response.status_code == 200, response.json
+        return response.json["data"]
+
+    below = quote((0, 1))
+    assert below["whatsapp_url"] is None and below["configuration_error"] is None
+    assert [below[k] for k in ("decant_subtotal", "decant_minimum", "decant_shortfall")] == [
+        "12.50",
+        "15.00",
+        "2.50",
+    ]
+    mixed = quote((0, 1), (2, 1))
+    assert mixed["whatsapp_url"] is None and mixed["decant_shortfall"] == "2.50"
+    reached = quote((0, 2))
+    assert reached["whatsapp_url"] and reached["decant_shortfall"] == "0.00"
+    bottles = quote((2, 1))
+    assert bottles["whatsapp_url"] and bottles["decant_subtotal"] == "0.00"
 
 
 def test_quote_reprices_and_missing_phone(client, auth, sample):

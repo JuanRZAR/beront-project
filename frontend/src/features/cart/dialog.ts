@@ -22,12 +22,74 @@ const dialog = byId<HTMLDialogElement>("cart-dialog"),
   notice = byId("cart-notice"),
   items = byId("cart-items"),
   summary = byId("cart-summary"),
-  whatsapp = byId<HTMLButtonElement>("continue-whatsapp");
+  whatsapp = byId<HTMLButtonElement>("continue-whatsapp"),
+  minimumBox = byId("decant-minimum"),
+  minimumMeter = byId("decant-minimum-meter"),
+  minimumMessage = byId("decant-minimum-message");
 let current: Quote | null = null,
   epoch = 0,
   busy = false,
   origin: HTMLElement | null = null;
 const remembered = new Map<string, QuoteLine>();
+const belowMinimum = (quote: Quote | null) =>
+  !!quote && Number(quote.decant_shortfall) > 0;
+const canContinue = (quote: Quote | null) =>
+  !!quote &&
+  (!!quote.whatsapp_url || (belowMinimum(quote) && !quote.configuration_error));
+function fill(text: string, values: Record<string, string>) {
+  return text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
+}
+function blockedText(quote: Quote) {
+  return fill(t("decantBlocked"), {
+    subtotal: money(quote.decant_subtotal),
+    minimum: money(quote.decant_minimum),
+    shortfall: money(quote.decant_shortfall),
+  });
+}
+function paintMinimum(quote: Quote | null) {
+  const subtotal = quote ? Number(quote.decant_subtotal) : 0;
+  minimumBox.hidden = !quote || subtotal <= 0;
+  if (!quote || minimumBox.hidden) {
+    minimumMessage.hidden = true;
+    return;
+  }
+  const minimum = Number(quote.decant_minimum),
+    missing = belowMinimum(quote),
+    label = fill(t("decantMeter"), {
+      subtotal: money(quote.decant_subtotal),
+      minimum: money(quote.decant_minimum),
+    });
+  minimumBox.style.setProperty(
+    "--decant-progress",
+    String(Math.min(1, subtotal / minimum)),
+  );
+  minimumBox.classList.toggle("is-met", !missing);
+  byId("decant-minimum-label").textContent = label;
+  byId("decant-minimum-met").hidden = missing;
+  byId("decant-minimum-missing").textContent = missing
+    ? fill(t("decantMissing"), { amount: money(quote.decant_shortfall) })
+    : "";
+  minimumMeter.setAttribute("aria-valuemax", quote.decant_minimum);
+  minimumMeter.setAttribute(
+    "aria-valuenow",
+    Math.min(subtotal, minimum).toFixed(2),
+  );
+  minimumMeter.setAttribute("aria-valuetext", missing ? label : t("decantMet"));
+  if (!missing) {
+    minimumMessage.hidden = true;
+    minimumBox.classList.remove("is-alert");
+  } else if (!minimumMessage.hidden)
+    minimumMessage.textContent = blockedText(quote);
+}
+function showMinimum(quote: Quote) {
+  minimumMessage.textContent = blockedText(quote);
+  minimumMessage.hidden = false;
+  minimumMessage.setAttribute("role", "alert");
+  minimumBox.classList.remove("is-alert");
+  void minimumBox.offsetWidth;
+  minimumBox.classList.add("is-alert");
+  minimumMessage.focus();
+}
 const colors = new Map<string, Rgb>();
 function unavailableIds(error: unknown) {
   return new Set(
@@ -195,8 +257,9 @@ function render(quote: Quote | null, unavailable = new Set<string>()) {
   );
   byId("cart-total").textContent = quote ? money(quote.total) : "—";
   summary.hidden = !quote || !lines.length;
-  whatsapp.disabled = !quote?.whatsapp_url;
-  byId("whatsapp-unavailable").hidden = !quote || !!quote.whatsapp_url;
+  paintMinimum(quote);
+  whatsapp.disabled = !canContinue(quote);
+  byId("whatsapp-unavailable").hidden = !quote || canContinue(quote);
   restoreFocus(key);
 }
 async function load() {
@@ -257,8 +320,19 @@ byId("clear-cart").addEventListener("click", () => {
   for (const item of cart.read()) cart.remove(item.variant_id);
   void load();
 });
+document
+  .getElementById("continue-checkout")
+  ?.addEventListener("click", (event) => {
+    if (!belowMinimum(current)) return;
+    event.preventDefault();
+    showMinimum(current!);
+  });
 whatsapp.addEventListener("click", async () => {
   if (!current || busy) return;
+  if (belowMinimum(current)) {
+    showMinimum(current);
+    return;
+  }
   const previous = quoteFingerprint(current),
     request = ++epoch,
     label = whatsapp.querySelector("span")!;
@@ -277,6 +351,10 @@ whatsapp.addEventListener("click", async () => {
       notice.hidden = false;
       return;
     }
+    if (belowMinimum(quote)) {
+      showMinimum(quote);
+      return;
+    }
     if (!quote.whatsapp_url) {
       notice.textContent = t("whatsappMissing");
       notice.hidden = false;
@@ -292,7 +370,7 @@ whatsapp.addEventListener("click", async () => {
     busy = false;
     items.inert = false;
     label.textContent = t("continueWhatsApp");
-    whatsapp.disabled = !current?.whatsapp_url;
+    whatsapp.disabled = !canContinue(current);
   }
 });
 bindDialogs(dialog);

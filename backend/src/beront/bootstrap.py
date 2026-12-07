@@ -14,6 +14,7 @@ from beront.modules.identity.application.authenticate import IdentityService
 from beront.modules.identity.infrastructure.passwords import WerkzeugPasswordHasher
 from beront.modules.identity.infrastructure.repositories import SqlIdentityRepository
 from beront.modules.inventory.application.adjust_inventory import InventoryService
+from beront.modules.inventory.application.product_sheets import ProductSheetService
 from beront.modules.inventory.infrastructure.repositories import SqlStockRepository
 from beront.modules.media.application.manage_media import MediaService
 from beront.modules.media.infrastructure.repositories import SqlMediaRepository
@@ -37,6 +38,7 @@ class Container:
     commerce: CommerceService
     featured: FeaturedMessages
     orders: OrderService
+    sheets: ProductSheetService
 
 
 def build_container(settings, mailer=None):
@@ -75,4 +77,5 @@ def build_container(settings, mailer=None):
             mailer or BackgroundMailer(SmtpMailer(settings)),
             settings.frontend_origin,
         ),
+        ProductSheetService(factory),
     )

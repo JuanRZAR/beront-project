@@ -25,6 +25,9 @@ export function validateQuote(value: Quote): Quote {
   if (
     value.currency !== "USD" ||
     !decimal.test(value.total) ||
+    !decimal.test(value.decant_subtotal) ||
+    !decimal.test(value.decant_minimum) ||
+    !decimal.test(value.decant_shortfall) ||
     !Array.isArray(value.items) ||
     !value.items.every(
       (item) =>

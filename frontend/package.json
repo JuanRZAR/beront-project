@@ -22,7 +22,7 @@
   },
   "overrides": {
     "esbuild": "^0.28.1",
-    "minimatch": "11.0.1",
+    "minimatch": "11.0.9",
     "@emnapi/runtime": "1.11.3"
   },
   "devDependencies": {

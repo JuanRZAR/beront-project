@@ -59,6 +59,39 @@ def test_public_detail_facets_and_locale(client, sample):
     assert client.get("/api/v1/catalog/products/missing").status_code == 404
 
 
+def test_renaming_updates_catalog_inventory_movements_and_cart(client, auth, sample):
+    product, variants = sample
+    renamed = "Perfume de prueba renombrado"
+    response = client.patch(
+        f"/api/v1/admin/products/{product.id}",
+        json={"version": product.version, "name": renamed},
+        headers=auth,
+    )
+    assert response.status_code == 200, response.json
+    assert response.json["data"]["name"] == renamed
+    assert response.json["data"]["slug"] == product.slug
+    for kind in ("decant", "full_bottle"):
+        rows = client.get(f"/api/v1/catalog/products?kind={kind}").json["data"]
+        assert next(row for row in rows if row["id"] == str(product.id))["name"] == renamed
+    assert client.get(f"/api/v1/catalog/products/{product.slug}").json["data"]["name"] == renamed
+    assert client.get(f"/api/v1/admin/products/{product.id}").json["data"]["name"] == renamed
+    sheets = client.get("/api/v1/admin/inventory/products").json["data"]
+    assert next(row for row in sheets if row["id"] == str(product.id))["name"] == renamed
+    for path in ("/api/v1/admin/inventory", "/api/v1/admin/inventory/movements"):
+        rows = client.get(path + "?page_size=48").json["data"]
+        matching = [row for row in rows if row["product_id"] == str(product.id)]
+        assert matching and all(row["product_name"] == renamed for row in matching)
+    quote = client.post(
+        "/api/v1/cart/quote",
+        json={
+            "locale": "es",
+            "items": [{"variant_id": str(variant.id), "quantity": 1} for variant in variants],
+        },
+    )
+    assert quote.status_code == 200, quote.json
+    assert all(line["product_name"] == renamed for line in quote.json["data"]["items"])
+
+
 def test_admin_product_workflow_and_versions(app, client, auth, reference_data):
     values = {"name": "Casa CRUD", "category_id": reference_data["id"]}
     response = client.post("/api/v1/admin/brands", json=values, headers=auth)
@@ -190,11 +223,21 @@ def test_public_catalog_groups_brands_before_pagination_and_preserves_price_sort
                 admin.id,
             )
             for kind, volume in (("decant", "5"), ("full_bottle", "100")):
-                catalog.create_variant(
+                variant = catalog.create_variant(
                     product.id,
                     {"kind": kind, "volume_ml": Decimal(volume), "price": Decimal(price)},
                     admin.id,
                 )
+                if kind == "full_bottle":
+                    app.extensions["beront"].inventory.adjust(
+                        actor_id=admin.id,
+                        kind="full_bottle",
+                        target_id=variant.id,
+                        delta=Decimal("1"),
+                        version=1,
+                        reason="Unidad de prueba",
+                        operation_id=uuid4(),
+                    )
             catalog.update_product(product.id, {"version": 1, "published": True}, admin.id)
             expected.append((brand_name, model))
     expected.sort(key=lambda item: (item[0].casefold(), item[1].casefold()))
@@ -218,9 +261,11 @@ def test_public_catalog_groups_brands_before_pagination_and_preserves_price_sort
             assert [row["price_from"] for row in rows] == prices
 
 
-def image_payload(color="white"):
+def image_payload(color="#426789"):
     buffer = io.BytesIO()
-    Image.new("RGB", (10, 10), color).save(buffer, "PNG")
+    image = Image.new("RGB", (40, 60), "white")
+    image.paste(color, (12, 8, 28, 52))
+    image.save(buffer, "PNG")
     buffer.seek(0)
     return buffer
 
@@ -349,11 +394,33 @@ def test_facets_fetch_each_definition_once_and_stop_at_the_last_batch(client, sa
     monkeypatch.setattr(PgCall, "call", counted)
     response = client.get("/api/v1/catalog/facets")
     assert response.status_code == 200
-    assert sum(calls.values()) == 7
+    assert sum(calls.values()) == 8
     assert calls["catalog_candidates"] == 1
+    assert calls["inventory_amounts"] == 1
     assert calls["catalog_category_list"] == 1
     assert calls["catalog_audience_list"] == 1
     assert calls["catalog_presentation_list"] == 1
     assert calls["catalog_option_list"] == 3
     data = response.json["data"]
     assert data["classifications"] == [row["slug"] for row in data["definitions"]["categories"]]
+
+
+def test_large_bottle_photo_upload_is_processed(client, auth, sample):
+    product, _ = sample
+    image = Image.effect_noise((500, 1500), 40).convert("RGB")
+    framed = Image.new("RGB", (900, 1900), "white")
+    framed.paste(image, (200, 200))
+    buffer = io.BytesIO()
+    framed.save(buffer, "JPEG", quality=85)
+    # Several 64 KiB read chunks, yet below the size at which the test client spools to disk.
+    assert 256 * 1024 < buffer.tell() < 500 * 1024
+    buffer.seek(0)
+    response = client.post(
+        "/api/v1/admin/products/" + str(product.id) + "/images",
+        data={"file": (buffer, "large.jpg"), "alt_es": "Frasco"},
+        headers=auth,
+    )
+    assert response.status_code == 201, response.json
+    with client.get(response.json["data"]["url"], buffered=True) as photo:
+        with Image.open(io.BytesIO(photo.data)) as result:
+            assert result.height == 1200 and result.mode == "RGB"

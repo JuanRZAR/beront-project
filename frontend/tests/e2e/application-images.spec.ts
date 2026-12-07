@@ -34,6 +34,7 @@ test("las fotografías conservan el alfa y caben sin marcos en las vistas reales
   });
   expect(created.status()).toBe(201);
   const product = (await created.json()).data;
+  let bottleId = "";
   for (const [kind, volume_ml, price] of [
     ["decant", "5", "12.50"],
     ["full_bottle", "100", "120.00"],
@@ -46,7 +47,55 @@ test("las fotografías conservan el alfa y caben sin marcos en las vistas reales
       },
     );
     expect(response.status()).toBe(201);
+    if (kind === "full_bottle") bottleId = (await response.json()).data.id;
   }
+  const balances = (
+    await (
+      await page.request.get(
+        "/api/v1/admin/inventory?kind=full_bottle&q=" +
+          encodeURIComponent(name),
+      )
+    ).json()
+  ).data;
+  const stocked = await page.request.post(
+    "/api/v1/admin/inventory/adjustments",
+    {
+      headers,
+      data: {
+        kind: "full_bottle",
+        target_id: bottleId,
+        delta: "1",
+        version: balances.find(
+          (item: { target_id: string }) => item.target_id === bottleId,
+        ).version,
+        reason: "Unidad de prueba para mostrar el perfume completo",
+        operation_id: crypto.randomUUID(),
+      },
+    },
+  );
+  expect(stocked.status()).toBe(201);
+  const decantBalance = (
+    await (
+      await page.request.get(
+        "/api/v1/admin/inventory?kind=decant&q=" + encodeURIComponent(name),
+      )
+    ).json()
+  ).data.find((item: { target_id: string }) => item.target_id === product.id);
+  const decantStocked = await page.request.post(
+    "/api/v1/admin/inventory/adjustments",
+    {
+      headers,
+      data: {
+        kind: "decant",
+        target_id: product.id,
+        delta: "20",
+        version: decantBalance.version,
+        reason: "Existencia de prueba para mostrar el decant disponible",
+        operation_id: crypto.randomUUID(),
+      },
+    },
+  );
+  expect(decantStocked.status()).toBe(201);
   const uploaded = await page.request.post(
     `/api/v1/admin/products/${product.id}/images`,
     {

@@ -1,5 +1,572 @@
 # Aprobaciones de diseño
 
+## «Agotado» en rojo R01, variante D — aprobada, 6 de diciembre de 2026
+
+El propietario pide que la etiqueta de agotado resalte más y se mezcle con rojo. Revisa tres
+propuestas en el [comparador](../design/prototypes/agotado-r01-propuestas.html) y pide combinar
+la B (contorno rojo) con los detalles de la C (tarjeta atenuada). Resultado, variante D
+(`agotado-r01-tienda.html?v=d`):
+
+- Etiqueta «Agotado» con fondo rojizo oscuro, borde, punto y texto rojo claro `#FF8A80`
+  (8,6:1 sobre negro), colocada bajo el precio de la tarjeta para no tapar nombres largos.
+- Tarjeta agotada con borde rojizo, franja roja `#C62828` a la izquierda y foto en gris atenuada.
+- Botón «Agotado» del perfume abierto con contorno y texto rojo claro, sin la opacidad de
+  desactivado; la foto del perfume abierto también pasa a gris.
+- Se añade el rojo como color de estado (agotado), sin cambiar los tokens de marca.
+
+Huellas aprobadas:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/agotado-r01-tienda.html` | `c07376a50741c739a6482ec9186ab8096d37896230e619ced4cb35dede6ed984` |
+| `design/prototypes/agotado-r01-tienda-en.html` | `9460ba34813dee12219b5bbc9fa39730d2419a2cbd3b4d3727a1af7bb7f08813` |
+| `design/prototypes/agotado-r01-propuestas.html` | `48bb1b21c9065844c453bcc5c365a9b503780b0dba96bb49639aeee5a517bdac` |
+| `design/assets/agotado-r01-propuesta.css` | `defdc94e40ccb85c6be02028e633023554e33d88055eaf30b03125d654fb1b38` |
+| `design/assets/agotado-r01-propuesta.js` | `9e2bd8054d23bf54fdfed189d778664c7dd1be010f0b07133955b7bfa9b90223` |
+| `design/assets/agotado-r01-simulacion.js` | `1c224f67cc45ebb6c04c9922b4fbe64c2f046be7891a7c85420c28ce3adce5a7` |
+| `design/assets/agotado-r01-tienda.css` | `8dcc0a4d66c4df82cf28e9d7656b29185abc283b355b1d854e1b55bd79aa3208` |
+| `design/assets/agotado-r01-tienda.js` | `4302aa320014c3faab55eb2ae879def00a12a2dbcdd539b223db6ec28ef7e1ea` |
+
+Verificación del prototipo: A, B y C con 2646 comprobaciones y D con 882, en Chromium, Firefox
+y WebKit (ES/EN, 17 anchos de 320 a 3840 px, texto muy grande, alto contraste, contraste de
+etiqueta y botón de al menos 4,5:1, etiqueta sin tapar texto). No se probaron dispositivos
+físicos.
+
+Integrado el mismo día. `global.css`: colores de estado `--color-state-soldout` y
+`--color-state-soldout-ink` en `@theme`, estilos de la tarjeta agotada, de la etiqueta y de
+`.studio-add[data-soldout]`. `studio.ts` y `cylinder.ts` marcan el botón con `data-soldout`; en
+Perfumes completos solo cambia el botón (allí no hay etiqueta y la foto no se atenúa). La ficha
+del producto, de fondo claro, no cambia. Sin cambios de backend ni dependencias.
+Verificación: tienda temporal en 42 combinaciones (tres motores, 320 a 3840 px, texto normal y
+muy grande) sin desbordes ni texto tapado; `bun run test:app` 120 aprobadas y perfil solo
+WhatsApp 24, sin fallos; 32 unitarias, Astro check, ESLint y Prettier. `application.spec.ts`
+comprueba color, posición y franja de la etiqueta y el botón; `application-images.spec.ts` carga
+existencia de decant para medir la foto de un perfume disponible, porque la de uno agotado se
+atenúa a propósito.
+
+## Pedido mínimo de decants R01, variante B «Medidor» — aprobada, 6 de diciembre de 2026
+
+El propietario pide un pedido mínimo de $15 para decants, avisado la primera vez que se entra a
+Decants y recordado en el navegador solo al aceptar, y la comprobación en el carrito. Entre las
+tres propuestas del [comparador](../design/prototypes/minimo-r01-propuestas.html) elige la B
+(`minimo-r01-tienda.html?v=b`): hoja inferior con barra hacia $15 y medidor permanente en el
+carrito. Pide que con un monto menor no se permita enviar por WhatsApp y que el mensaje aclare
+que el valor del envío no cuenta; se ajusta el texto antes de registrar la aprobación.
+
+Decisiones de negocio confirmadas en la conversación:
+
+- El mínimo se calcula solo con la suma de decants en productos, sin envío. Un carrito con solo
+  perfumes completos no tiene mínimo.
+- Se aplica a «Continuar por WhatsApp» y a «Continuar con la compra»; el backend no genera el
+  enlace de WhatsApp ni crea el pedido si no se cumple.
+- $15 queda fijo en el backend; cambiarlo requiere una actualización del sistema.
+
+Huellas aprobadas:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/minimo-r01-tienda.html` | `266a4085bd575376d52e2aa251c2ffd09e83d1c1547ae6f83525c3cb214014b9` |
+| `design/prototypes/minimo-r01-tienda-en.html` | `6bb714ffb14d30361199ec0bc1eae98102468c23a14185c4f7be6383f003a23f` |
+| `design/prototypes/minimo-r01-propuestas.html` | `0cb1adc9fae3dff02ef33a472b63e5edc08ea45595868790bc0d476851e69b2d` |
+| `design/assets/minimo-r01-propuesta.js` | `17d090ced0dcbc3c42cffe28c7e3cd5c6dd4d2e8a1999a1a26a9b7d8aaebdf1d` |
+| `design/assets/minimo-r01-propuesta.css` | `2b56cf248778b94efbcb0d07904e4b04afd2e5b089365850b3e1a1023f6f2c95` |
+| `design/assets/minimo-r01-simulacion.js` | `a0201ad65ef6b6e92393f27ed5a766694a8064ad494ea890e8f9e99cd70dc98c` |
+| `design/assets/minimo-r01-tienda.css` | `f29c19835e6765bb1c6514bb7402f4ed101cc392142497cc2d7475fc6643a31b` |
+| `design/assets/minimo-r01-tienda.js` | `f94d1f8b0be88b3348b032e9ba64fae9f332ae800ee69584e828516e761ed745` |
+
+Verificación del prototipo: 3084 comprobaciones en Chromium, Firefox y WebKit (tres propuestas,
+ES/EN, 17 anchos de 320 a 3840 px, texto muy grande, alto contraste, teclado, aceptar, cancelar y
+carrito bajo y sobre el mínimo), más el bloqueo de ambos botones de la variante B tras el ajuste.
+No se probaron dispositivos físicos.
+
+Integrado el mismo día. Backend: `DECANT_MINIMUM`, `decant_subtotal`, `decant_shortfall` y
+`ensure_decant_minimum` en `cart/domain/policies.py`; la cotización del carrito devuelve
+`decant_subtotal`, `decant_minimum` y `decant_shortfall` y omite `whatsapp_url` si falta el
+mínimo; `checkout/quote` y `orders` responden 422 `DECANT_MINIMUM`, también ante una cotización
+firmada que no lo cumpla. Frontend: aviso `DecantMinimum.astro` y `decantMinimum.ts` en Decants
+(clave `beront.decantMinimum.v1`; el script se importa desde `studio.ts` para no quedar
+incrustado y bloqueado por la CSP de producción; al cerrar, el foco pasa a `#main`), medidor y mensaje en `CartDialog.astro` y `dialog.ts`, icono
+`check`, textos en `i18n/commerce.ts`, error `DECANT_MINIMUM` y estilos en `global.css`. Sin
+migraciones ni dependencias nuevas. Diferencia deliberada: los importes del carrito usan el
+formato de la tienda (`$15.00`); el aviso conserva «$15».
+
+Verificación: backend 236 pruebas (unitarias, arquitectura e integración con PostgreSQL temporal)
+y Ruff; frontend 32 unitarias, Astro check, ESLint y Prettier; `bun run test:app` 120 aprobadas
+y el perfil solo WhatsApp 24, ambos sin fallos en Chromium, Firefox y WebKit (aviso, cancelar,
+Escape, aceptar, tamaños de 320 a 3840 px con texto muy grande, carrito mixto, bloqueo de
+WhatsApp y de la compra). La configuración de Playwright parte con el aviso aceptado; las
+pruebas del aviso lo reinician. No se probaron dispositivos físicos.
+
+Ajuste del propietario, 6 de diciembre de 2026: en computadoras (desde 840 px) el aviso se
+muestra en el centro de la pantalla, con entrada suave, en lugar de la esquina inferior derecha;
+en celular sigue como hoja inferior. Aplicado en `global.css` y en el prototipo
+(`design/assets/minimo-r01-propuesta.css`, SHA-256
+`ddbe01d2e837b87bbcd9886b129061dd22b792244b3b51778554a4b527ca86c2`). Verificado centrado en
+Chromium, Firefox y WebKit de 840 a 3840 px y perfil solo WhatsApp: 24 pruebas aprobadas.
+
+## Menú R01, «Iniciar sesión» — aprobado e integrado, 3 de diciembre de 2026
+
+El propietario pide poder entrar como administrador desde el menú. En la tienda en modo solo
+catálogo la sección «Administración» del menú no se mostraba. Elige mostrar siempre esa sección,
+con la primera opción llamada «Iniciar sesión», y pide que tenga el mismo tamaño que las demás
+opciones. Aprueba en la conversación el prototipo
+[menu-r01-dispositivos.html](../design/prototypes/menu-r01-dispositivos.html) (página de Inicio
+real compilada, con la sesión simulada) y la revisa también en una demo local completa con una
+cuenta de prueba. Huellas aprobadas:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/menu-r01-dispositivos.html` | `8d21fc66758a9efa928df30de73f511e2d9b0c062e3059c1ec76efdf3c89bd99` |
+| `design/prototypes/menu-r01-menu.html` | `1903408f1cad4b904f0ed7cb2d90bab41dd6bff6ad55df6f43dfd51bf4eb33dc` |
+| `design/prototypes/menu-r01-menu-en.html` | `07ec930bf2c976a7f0f07ca19fff0263c4b6517f1f957288f88182a4c6adc1ef` |
+| `design/assets/menu-r01-propuesta.js` | `ac88c5443c67b15cce42e02e35fec926203b5f3898f77fdb1bd929cfb607122b` |
+| `design/assets/menu-r01-propuesta.css` | `545c7a8b3e708ba4045a684e5c5abe98d45230265f08c1a9e35973befddb6980` |
+| `design/assets/menu-r01-simulacion.js` | `59c39e707da5f2a32656347c766d040d9b815a6725bca1878e736775c19bbf25` |
+| `design/assets/menu-r01-tienda-0.css` | `f29c19835e6765bb1c6514bb7402f4ed101cc392142497cc2d7475fc6643a31b` |
+| `design/assets/menu-r01-tienda-1.css` | `4dafe339bbee3cead1ab0136f0946cf8d14b95b0cfcc2db85ab9092cffa65d0c` |
+| `design/assets/menu-r01-tienda.js` | `1a7db7905e0871cb99fcb6db1c8af5bcb5c40d5c7ac867577b229332d8d62df2` |
+
+- La sección «Administración» se muestra en todos los modos. Sin sesión ofrece «Iniciar sesión»
+  (`/{idioma}/admin/login`); con sesión, los accesos del panel según permisos y «Salir».
+- En modo solo catálogo la sección usa la misma cuadrícula que la tienda: ancho completo en
+  celular y el mismo ancho que cada opción en pantallas anchas. Se conservan el candado de la
+  cabecera y el resto del menú. El backend sigue comprobando sesión y permisos.
+
+Integrado en `MainMenu.astro` y en los textos `signIn` de `i18n/es.ts` y `i18n/en.ts`.
+Pruebas: `application-menu.spec.ts` (etiqueta nueva) y una prueba del modo solo catálogo en
+`application-whatsapp.spec.ts`. Verificación del prototipo: 996 comprobaciones en Chromium,
+Firefox y WebKit (16 anchos de 320 a 3840 px, visitante y administrador, texto muy grande, alto
+contraste, ES/EN y teclado); demo local: 72 comprobaciones del recorrido completo (inicio de
+sesión, panel, menú con sesión, salida, Decants, carrito y perfumes completos). No se probaron
+dispositivos físicos.
+
+## Decants R06, detalle bajo la tarjeta en celular — aprobado e integrado, 3 de diciembre de 2026
+
+El propietario pide que en celular el detalle del decant (medidas en ml, precio, foto y frasco
+que se llena) se abra debajo de la tarjeta elegida, en lugar de subir al estudio y obligar a bajar
+de nuevo, que se cierre al abrir otro perfume y que todo lo demás, incluida la vista de PC, quede
+igual. Aprueba en la conversación el prototipo
+[decants-r06-movil-dispositivos.html](../design/prototypes/decants-r06-movil-dispositivos.html)
+(página real de la tienda compilada, con una capa que añade solo el comportamiento nuevo).
+Huellas aprobadas:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/decants-r06-movil-dispositivos.html` | `22ac881b5d508f9a758644dcb474d47a110e66bcd57df92923db2ba3b1c0818a` |
+| `design/prototypes/decants-r06-movil.html` | `de9a56cdd75681b733a5447fcb1459f45478356e593bd54573903adc60dbd005` |
+| `design/prototypes/decants-r06-movil-en.html` | `7a35e49fa230e442a5ee7232945f7e3df15f759214b492e73684dd8df379cd89` |
+| `design/assets/decants-r06-propuesta.js` | `9fe18dbfefc026cd57b42fc53146145d1c67cbecdc3afcf0b3f76f8f4ba99ea1` |
+| `design/assets/decants-r06-propuesta.css` | `bf66630b27edc58a78366cde587407b07ab129d6b35260641222b37c335278a3` |
+| `design/assets/decants-r06-simulacion.js` | `a3f75023a6c4f248f3fc8a78a36e14197f82bc49e869d752c1133c5fbc25c87d` |
+| `design/assets/decants-r06-tienda.css` | `4856a72f2e4397ff0a53692bbbd5884af14368b47db28a56d5b71ed498fe11e2` |
+| `design/assets/decants-r06-tienda.js` | `2b4bbfe1655d05fcb9574ebf3dc66503b8a05a4e1c67413a9c7daaa8ce00b5fe` |
+
+- Con el estudio en una columna (menos de 840 px: celular y tablet vertical) el detalle se abre
+  bajo la fila de la tarjeta elegida, con la tarjeta arriba de la pantalla. Abrir otro perfume
+  cierra el anterior; tocar de nuevo el perfume abierto lo cierra. En dos columnas ocupa el ancho
+  completo bajo la fila.
+- Desde 840 px la vista no cambia. Tarjetas, filtros, frasco, animaciones, precios y carrito se
+  conservan; la apertura respeta «Reducir animaciones».
+
+Integrado en `features/catalog/inline.ts` (colocación del detalle), `studio.ts`,
+`liveFilters.ts` (el detalle sale de la lista antes de reemplazar resultados),
+`DecantStudio.astro` (`id` del detalle) y `global.css`. Sin cambios de backend, datos ni
+dependencias. Prueba permanente `frontend/tests/e2e/application-studio.spec.ts`.
+
+Verificación del prototipo: 1020 comprobaciones en Chromium, Firefox y WebKit (16 anchos de 320
+a 3840 px, texto muy grande, alto contraste, animaciones reducidas, ES/EN y teclado). En la
+integración, WebKit recortaba el desplazamiento hacia la tarjeta cuando la página aún no tenía
+altura suficiente; se repite al terminar la apertura. `bun run test:app`: 111 aprobadas y 0
+fallidas en los tres motores; Astro check, ESLint, Prettier y 32 pruebas unitarias sin errores.
+No se probaron dispositivos físicos.
+
+## Inventario unificado R05, variante A — aprobado e integrado, 1 de diciembre de 2026
+
+El propietario aprueba en la conversación el prototipo A del
+[comparador](../design/prototypes/admin-inventory-comparar-nombre.html): la ficha única de
+Inventario R05 con el nombre en la pestaña Datos, aplicado con «Guardar cambios». Se descarta B
+(edición junto a la foto) y se retira de la aplicación el editor del nombre en la cabecera.
+
+Vista aprobada: `admin-inventory-unificado.html?name=data`. Huellas verificadas sin cambios:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/admin-inventory-unificado.html` | `707eab1623e55e49009b28cfabb0aa4b517b0a9a95e83553c09774dada6348ae` |
+| `design/prototypes/admin-inventory-comparar-nombre.html` | `cbada21d5adbe402d15142a5d1c71e672f457e9b3b1d357dc7f9fd172726f071` |
+| `design/assets/admin-inventory-unificado.js` | `b1e7cacf2958e8f410aeca3a78713c9277ec800d240484531975c5d102fe9a78` |
+| `design/assets/admin-inventory-unificado.css` | `5c2e5a56f80a89c90c3d2fce89ffbee849837fd8b696c7bbb48d645a1083b516` |
+| `design/assets/admin-inventory-unificado-data.js` | `d1cee6b2a5bf0f86e365125e22a6ae502f158f75326d2c968859fab449abb6b9` |
+
+Integrado: Datos como pestaña inicial también en perfumes existentes (nombre, casa, público,
+dirección, descripciones, acordes, usos y perfiles), edición de casa, visibilidad (mostrar,
+ocultar, archivar y recuperar como oculto), agotado global, filtro «Archivados» y acceso al panel
+de accesibilidad con la ficha abierta. Diferencia deliberada respecto al prototipo: «Publicar» no
+se ofrece en un perfume archivado; primero se recupera, porque publicarlo archivado no lo haría
+visible. Productos permanece en el panel hasta que el propietario apruebe su retirada.
+Auditoría y verificación en [AUDITORIA.md](AUDITORIA.md).
+
+## Comparación de edición del nombre A/B — resuelta (A) el 1 de diciembre de 2026
+
+El propietario pide ver la propuesta anterior y la nueva antes de decidir. Se ofrece un
+[comparador](../design/prototypes/admin-inventory-comparar-nombre.html) con el mismo perfume:
+A conserva el campo en Datos y guarda con «Guardar cambios»; B lo sitúa junto a la foto
+y guarda con «Guardar nombre». Ambas usan la misma base R05 y permiten revisión independiente
+por dispositivo, idioma y accesibilidad. Esta comparación no modifica la aplicación.
+
+Verificadas ambas variantes en 1248 estados: tres motores, ES/EN, texto normal y muy grande,
+13 anchos entre 320 y 3840 px y cuatro pestañas. El comparador pasa 99 estados, ocho tamaños
+de dispositivo, cambio de idioma y preferencias de accesibilidad en los dos marcos. Sin
+desbordamiento horizontal ni errores JavaScript; no se prueban dispositivos físicos.
+[Resultados de variantes](../design/reviews/admin-nombre-variantes-checks.json) y
+[resultados del comparador](../design/reviews/admin-nombre-comparador-checks.json).
+
+Huella SHA-256 del comparador:
+`cbada21d5adbe402d15142a5d1c71e672f457e9b3b1d357dc7f9fd172726f071`.
+La elección sigue pendiente; la unificación completa y la retirada de Productos no están aprobadas.
+
+## Nombre editable junto a la foto — integrado el 21 de noviembre, retirado el 1 de diciembre de 2026
+
+El propietario señala la cabecera de la ficha real mediante una captura y solicita editar el
+nombre allí mismo, junto a la fotografía, y que el guardado se refleje en las demás vistas.
+Se implementa este ajuste concreto sobre la vista vigente: «Editar nombre» abre un campo con
+«Guardar nombre» y «Cancelar». La unificación completa de R05 sigue pendiente de aprobación.
+
+El guardado reutiliza `PATCH /api/v1/admin/products/{id}` con nombre y versión; conserva el
+identificador y el slug. Actualiza la cabecera, la lista y los movimientos ya cargados, sin
+perder los cambios pendientes de existencias, presentaciones o fotos. Las otras vistas leen
+el nombre canónico del catálogo. No se añaden rutas, dependencias ni migraciones.
+
+Verificado: 12 pruebas de navegador en Chromium, Firefox y WebKit, con escrituras interceptadas
+y simuladas; incluyen guardado, versión posterior, borrador de stock, movimientos, escape HTML,
+cancelación, nombre vacío, conflicto y 156 estados de idioma, texto y ancho de 320 a 3840 px.
+Pasan las 31 unitarias, Astro check, ESLint y Prettier de los archivos modificados. La consulta
+de solo lectura del perfume existente confirma el mismo nombre en decants, completos, ficha
+de inventario, saldos, movimientos y selección del carrito. No se renombra un perfume real
+como parte de las pruebas. La regresión PostgreSQL de `test_catalog.py` se añade y se valida
+con Ruff y colección, pero no se ejecuta porque su fixture inicia PostgreSQL (regla 17).
+
+## Inventario unificado R05 — propuesta del 21 de noviembre de 2026 (aprobada con la variante A)
+
+El propietario aclara que se mantiene **Inventario** como ficha única. Las funciones que hoy
+solo existen en Productos se trasladarán a Inventario; el acceso y las vistas duplicadas de
+Productos se retirarán únicamente cuando la cobertura esté completa e integrada y verificada.
+Se conserva el módulo de catálogo y sus contratos utilizados por la aplicación.
+
+Decisión de negocio confirmada: **archivar y recuperar para todos los perfumes**, sin borrado
+definitivo. R05 propone recuperar como oculto, con publicación posterior explícita.
+
+- Nombre editable en la cabecera, junto a la foto. Datos de perfumes existentes y nuevos:
+  casa, público, dirección, descripciones ES/EN,
+  acordes, usos y perfiles obtenidos de las opciones configuradas. Se conserva la edición de la
+  casa y su categoría, avisando que afecta a todos sus perfumes.
+- Visibilidad: mostrar u ocultar, marcar todo el perfume agotado y archivar. Los cambios de la
+  ficha se aplican al guardar. Los archivados tienen un filtro propio y acción de recuperación.
+- Se mantienen existencias, movimientos, presentaciones y fotografías en la misma ficha.
+- El panel de accesibilidad es único y se traslada a la cabecera de la ficha mientras está
+  abierta, para poder utilizarlo también en móvil y volver a la cabecera general al cerrarla.
+
+[Revisión por dispositivo](../design/prototypes/admin-inventory-unificado-dispositivos.html),
+[vista completa](../design/prototypes/admin-inventory-unificado.html) y
+[comprobaciones](../design/reviews/admin-inventory-unificado-r05-checks.json).
+R04 se conserva. R05 es una simulación en memoria; no conecta con la API ni modifica datos
+comerciales. La edición del nombre en cabecera ya se incorpora al producto por la solicitud específica
+anterior; el resto de la propuesta todavía no está integrado.
+
+Verificado: 624 estados (tres motores, ES/EN, texto normal y muy grande, 13 anchos entre 320 y
+3840 px y cuatro pestañas) sin desbordamiento horizontal ni errores JavaScript. Flujos de
+renombrar, ocultar, archivar, recuperar, publicar, editar casa, crear borrador, validación de
+nombre y preferencias de accesibilidad comprobados en el prototipo. Navegación por teclado
+verificada; no se prueban dispositivos físicos ni mandos de televisión reales.
+
+Huellas de la propuesta pendiente:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/admin-inventory-unificado.html` | `707eab1623e55e49009b28cfabb0aa4b517b0a9a95e83553c09774dada6348ae` |
+| `design/prototypes/admin-inventory-unificado-dispositivos.html` | `978ff5b07324f5ab8f0847cbdee425d3969bfe08415e2c5483c5b395858661dd` |
+| `design/assets/admin-inventory-unificado.js` | `b1e7cacf2958e8f410aeca3a78713c9277ec800d240484531975c5d102fe9a78` |
+| `design/assets/admin-inventory-unificado.css` | `5c2e5a56f80a89c90c3d2fce89ffbee849837fd8b696c7bbb48d645a1083b516` |
+| `design/assets/admin-inventory-unificado-data.js` | `d1cee6b2a5bf0f86e365125e22a6ae502f158f75326d2c968859fab449abb6b9` |
+
+## Corrección del filtro de presentaciones del inventario — 21 de noviembre de 2026
+
+El propietario solicita corregir que un perfume con decants y completos solo aparezca en
+uno de los apartados. El guardado conserva ambos tipos; el filtro «Solo decants» excluía
+los perfumes que también tenían completos. Se corrige a «Con decants» / «With decants» y
+se filtra por presencia de decants, conservando la composición visual aprobada. El prototipo
+vigente y el panel comparten la corrección. Nueva huella de `design/assets/admin-inventory.js`:
+`1231fee8d5bac09361646fdad848797c1b1cde71d1132a1455e3d4561a9ed29b`.
+
+Verificación sobre los servidores activos y datos existentes, sin crear productos ni ajustar
+existencias: reproducción del fallo y corrección en Chromium, Firefox y WebKit; filtros ES/EN
+en 11 anchos de 320 a 3840 px (66 estados), sin desbordamiento horizontal; el perfume con
+ambos tipos aparece también en los dos catálogos públicos. Pasan las 31 pruebas unitarias,
+Astro check, ESLint y Prettier de los archivos modificados. Se amplía la regresión de
+`frontend/tests/e2e/application.spec.ts`; la suite integrada completa no se ejecuta porque
+su harness inicia servidores, reservado al propietario por la regla 17 de `AGENTS.md`.
+
+## Acceso administrativo en la cabecera R01 — aprobado e integrado el 21 de noviembre de 2026
+
+El propietario aprueba el prototipo y pide integrarlo. Huellas SHA-256 aprobadas:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/header-admin-access.html` | `fe4771938b9295c0f3978fea1c77afb7a35a6740a854a9539f917c2967f42fce` |
+| `design/prototypes/header-admin-access-dispositivos.html` | `c8d2e19ca8a545171b4d3cdbd95b3e3cbca206badb2c98cddc2ef80e10f493cd` |
+| `design/assets/header-admin-access.css` | `723d741f0e22ec17684636dfca26af02932be093a67cdc4aebc9aee928935669` |
+| `design/assets/header-admin-access-site.css` | `bb808bf08cfd90199267156ba23b425864dec7112cc1b5163c3143306ee75e97` |
+
+Integración: `SiteLayout.astro` (enlace a `/{idioma}/admin` con el icono `lock`) y estilos en
+`global.css` junto al botón de accesibilidad.
+
+
+El propietario pide un botón para entrar al login y al panel. Elige un icono en la cabecera junto
+al carrito, visible para todos. Prototipo: `design/prototypes/header-admin-access.html` y
+revisión por dispositivo `header-admin-access-dispositivos.html`, con la cabecera y los estilos
+compilados de la tienda vigente (`design/assets/header-admin-access-site.css`) y el botón en
+`design/assets/header-admin-access.css`.
+
+- Botón circular con candado entre accesibilidad y carrito, mismo tamaño y borde que el de
+  accesibilidad (44 px; 40 px bajo 600 px; 36 px bajo 360 px). Abre `/{idioma}/admin`: sin sesión
+  el panel redirige al login y con sesión entra directo. Se conservan los accesos del pie y del menú.
+- Para que quepa entre 600 y 839 px el espacio entre botones de la cabecera baja a 8 px (4 px con
+  texto muy grande).
+
+Verificación: 288 estados (16 anchos de 320 a 3840 px, texto normal, grande y muy grande, ES/EN,
+Chromium, Firefox y WebKit) sin desbordamiento y con el botón alineado al de accesibilidad.
+
+Ajuste técnico del 1 de diciembre de 2026, pendiente de confirmación visual del propietario: en la
+tienda real, con «Mi pedido» visible, la cabecera de tres columnas desbordaba 9 px entre 768 y
+839 px con texto muy grande. En ese caso el carrito usa la forma de solo icono que ya tiene bajo
+768 px (círculo de 44 px con el contador superpuesto). Verificado sin desbordamiento, sin
+solapamientos y con los botones circulares en 1188 estados (22 anchos de 320 a 1920 px, tres
+tamaños de texto, seis vistas públicas ES/EN, Chromium, Firefox y WebKit).
+
+## Procesamiento de fotos subidas y vista en la tienda — 20 de noviembre de 2026
+
+El propietario pide que el servidor procese las fotos subidas para que queden como las demás,
+en decants y perfumes completos, y ver cómo se vería un producto nuevo en el resto de la tienda.
+Decide: quitar fondos lisos y avisar si el fondo no es liso; recorte al frasco y 1200 px de alto
+sin ampliar; ver Inicio, Decants, Completos, ficha y carrito.
+
+Implementado en `catalog/infrastructure/images.py` (Pillow, sin dependencias nuevas) para las
+fotos de la ficha y de la biblioteca; comprobantes e importaciones quedan como estaban. Pruebas
+con fotos de proveedor: Neptune's Trident, 9 AM Dive, 9 PM Night Out, Most Wanted Intense,
+Khamrah Qahwa, Angham Second Song y Dunescape quedan equivalentes a los recortes aprobados;
+Triumph of Bacchus conserva dos puntos mínimos en las esquinas de la base y Most Wanted Parfum
+conserva una sombra de color pegada al frasco. En esos casos la foto se ve en la pestaña Foto y
+se puede reemplazar o quitar antes de guardar.
+
+Vista en la tienda: entorno temporal con PostgreSQL propio, semilla vigente y un producto de
+prueba («Angham Second Song · prueba», mismos precios que el original de la semilla) creado por
+la API con la foto original del proveedor. Backend 5099 y tienda 4399; la fecha del Inicio se
+fijó en ese entorno en un día en que la rotación diaria elige al producto nuevo. Sin cambios en
+las vistas aprobadas ni en la base o los servidores del propietario.
+
+## Fotos subidas sin quitar fondo — 20 de noviembre de 2026
+
+El propietario pide retirar la eliminación automática del fondo porque subirá las fotos ya
+tratadas. El servidor conserva el recorte de márgenes transparentes y la altura de 1200 px sin
+ampliar; una foto opaca se guarda con su fondo y solo se reduce. Se eliminan el código de
+eliminación de fondo y sus pruebas; 219 pruebas del backend pasan.
+
+## Implementación del inventario R03/R04 en el panel — 20 de noviembre de 2026
+
+Corrección de responsividad (mismo día, tras la observación del propietario de que el prototipo
+se veía distinto en VS Code): el prototipo y el panel abrían la ficha a pantalla completa entre
+840 y 1059 px y entre 1200 y unos 1250 px, contra lo aprobado («lista a la izquierda y ficha a la
+derecha desde 840 px»). Ahora se ven lado a lado desde 840 px con un umbral en rem que respeta
+el tamaño de texto, y el marco del panel de Inventario reproduce el del prototipo (barra de
+15rem desde 1200 px, solo iconos entre 840 y 1199 px, oculta en móvil con el menú inferior, y
+escala para monitores y televisores). Sin cambios de diseño. Nueva huella de
+`design/assets/admin-inventory.css`: `cbaad4c5344dacc0bcb2b496c83037e00077bea5a5dd22744d1746847c662047`. Verificado: 720 estados del panel (16 anchos,
+cinco vistas, texto normal, grande y muy grande, Chromium, Firefox y WebKit) sin desbordamiento
+ni objetivos menores de 44 px, y paridad de modo y barra lateral con el prototipo en 21 anchos.
+
+Construido sobre la aplicación real, primero el backend y luego la vista:
+
+- Backend: `inventory/application/product_sheets.py` y rutas `GET/POST /admin/inventory/products`
+  y `PUT /admin/inventory/products/{id}` (contrato en `docs/ARCHITECTURE.md`). Guardado «todo o
+  nada» en una unidad de trabajo con versiones, motivo obligatorio y clave de operación; sin
+  funciones SQL ni migraciones nuevas. Catálogo público: perfumes completos sin unidades o
+  agotados ocultos. Pruebas: 9 nuevas de la ficha y ajustes de 4 existentes al cambio de regla.
+- Frontend: `pages/[locale]/admin/inventory.astro`, `features/admin/inventory.ts`,
+  `shared/i18n/inventory.ts` y `shared/styles/admin-inventory.css` (clases `inv-` derivadas del
+  prototipo aprobado). `AdminLayout` acepta `theme="dark"` solo para esta vista. Las fotos se
+  suben a la biblioteca, el servidor las procesa y se vinculan al guardar.
+- Verificación en la tienda temporal (base y servidores propios, sin tocar los del
+  propietario): flujo completo con guardados reales (existencias con motivo, precio, medida
+  nueva, ocultar, foto procesada, conflicto de versión, movimientos filtrados, crear borrador y
+  publicar) y 420 estados de 320 a 3840 px en Chromium, Firefox y WebKit con texto normal y muy
+  grande más alto contraste, sin desbordamiento ni objetivos menores de 44 px.
+
+## Inventario del panel R04: nuevo perfume — aprobado el 20 de noviembre de 2026
+
+El propietario aprueba R04 (creación de perfumes, ajustes de simetría y acciones de foto) y pide
+construir R03 y R04 en el panel real. Decide guardar la ficha en una sola transacción («todo o
+nada») y probarlo primero en la tienda temporal. Huellas SHA-256 de la versión aprobada:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/admin-inventory.html` | `cefb754bb60d831cda734ceab19a10f48698da437b21329bc56225218d9058a5` |
+| `design/prototypes/admin-inventory-dispositivos.html` | `7b968dcde99dac03e74cb114ce4978b51ab6d6a63db361a8cc105b4313568c7e` |
+| `design/assets/admin-inventory.css` | `6cb1e23ddbee7ce494c44291746180fe2d0afd36f7f0b4e39912d4c204fa9d2e` |
+| `design/assets/admin-inventory.js` | `67e028c789907b8210b95b1a4be96cf91bf8622f44c88f23b215513495ca7611` |
+| `design/assets/admin-inventory-data.js` | `4178648cb16d6bd59c38546785e40b988db75385d8d31b8899c9e65269bfd4f0` |
+
+
+El propietario pide añadir la creación de perfumes para decants y perfume completo. Decide:
+botón «Nuevo perfume» dentro de Inventario, existencias iniciales con motivo automático y dos
+salidas, «Guardar borrador» o «Publicar». Se amplía el prototipo aprobado R03 sin cambiar su
+edición: la ficha de creación reutiliza el mismo diseño, con la pestaña nueva «Datos».
+
+- Datos: casa existente o «Nueva casa…» (nombre y categoría; la categoría del perfume se toma
+  de la casa), nombre y público. En «Más detalles»: dirección en la tienda (generada desde casa
+  y nombre, editable) y descripciones ES/EN. Acordes, usos y perfiles quedan anunciados para
+  cuando estén configurados; el prototipo no inventa opciones.
+- Presentaciones: decants y perfume completo escribiendo ml y precio, como en la edición.
+- Existencias: reserva inicial en ml y unidades por perfume completo, con los controles a la
+  derecha; se registran como «Existencia inicial» con responsable y fecha.
+- Foto: igual que en la edición.
+- Validación: casa, nombre, público y dirección son obligatorios para guardar; se rechazan casa,
+  perfume y dirección duplicados. Publicar exige además una presentación y una foto; el pie de la
+  ficha indica lo que falta. Los borradores llevan la etiqueta «Borrador», aparecen en el filtro
+  «Borradores» y su ficha muestra «Publicar».
+
+Ajuste de simetría en Datos (mismo día, a petición del propietario): el campo del nombre se
+estiraba a la altura de la fila de «Casa» y su nota de categoría. Ahora cada campo se alinea
+arriba con su altura propia; el nombre ocupa todo el ancho y debajo van «Casa» y «Público» lado a
+lado, con los paneles de casa nueva y «Más detalles» a todo el ancho. La dirección en la tienda
+solo se marca como error si se editó a mano. Verificado en Chromium, Firefox y WebKit: 252 estados
+de 320 a 3840 px con texto normal y muy grande, con alturas iguales y sin desbordamiento.
+
+Fotos (mismo día, a petición del propietario): la pestaña Foto, en edición y en creación, separa
+«Foto seleccionada · n de m», con cuatro botones del mismo ancho («Reemplazar foto» subiendo un
+archivo, «Reemplazar desde la biblioteca», «Hacer principal» y «Quitar foto»), de «Añadir otra
+foto». Reemplazar conserva la posición y el texto alternativo y se permite aunque haya cinco
+fotos; quitar no borra la foto de la biblioteca. Los cambios se aplican al guardar y «Descartar»
+los revierte. Verificado en Chromium, Firefox y WebKit: 17 comprobaciones por navegador y 252
+estados de 320 a 3840 px con texto normal y muy grande, sin desbordamiento ni objetivos
+menores de 44 px y sin errores de consola.
+
+Backend necesario antes del frontend: decidir si la creación completa (perfume, presentaciones,
+fotos y existencia inicial) es transaccional o por pasos con aviso de fallo parcial; la
+existencia inicial necesita motivo, responsable e idempotencia.
+
+Verificación: 33 comprobaciones del flujo de creación por navegador en Chromium, Firefox y
+WebKit; 30 pasaron en cada uno. Las 3 fallidas (una por navegador) fueron un error de la prueba,
+que leía el texto oculto de las pestañas, no de la vista; ese caso queda comprobado por la
+navegación con teclado entre las cuatro pestañas. Además, 30 comprobaciones de regresión de la
+edición aprobada y 588 estados de ancho de 320 a 3840 px (lista y cuatro pestañas de creación,
+y creación y edición con el pie de acciones), con texto normal y muy grande más alto contraste,
+sin desbordamiento ni objetivos menores de 44 px y sin errores de consola.
+
+## Inventario del panel R03 — aprobado el 20 de noviembre de 2026
+
+El propietario aprueba R03 con los ajustes de simetría (controles de Existencias alineados a la
+derecha). Huellas SHA-256 de la versión aprobada:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/admin-inventory.html` | `60f58061dca47ddcf16e0f221bb03f8ce5cae843508a60afa6cc653da21ccffc` |
+| `design/prototypes/admin-inventory-dispositivos.html` | `26e4860dfa2dd951bf480d83bfdfff133f65505507ca21d91dd861058f7897dd` |
+| `design/assets/admin-inventory.css` | `3c2938033f08522842d43c9d4044dfbb2f4d06f0b8358bba906340c7f4c99f50` |
+| `design/assets/admin-inventory.js` | `33cb4aaf3e7fa732d59ead8c535206dfd86e2a8b5eacb5b9e31143769a596a11` |
+| `design/assets/admin-inventory-data.js` | `4178648cb16d6bd59c38546785e40b988db75385d8d31b8899c9e65269bfd4f0` |
+
+
+Tras aprobar R02, el propietario pide quitar medidas que ya no usa (por ejemplo decants de
+1 ml) y que los perfumes completos agotados no se muestren. Se elige **ocultar** en lugar de
+eliminar: la arquitectura pide archivar y no borrar registros con historial, y los pedidos y
+cotizaciones anteriores referencian esas presentaciones.
+
+- Cada medida tiene «Ocultar» (icono de ojo tachado). Las ocultas pasan al grupo plegado
+  «Ocultas (n)» con «Mostrar». El estado queda en «A la venta» o «Agotado»; ocultar equivale
+  a desactivar la presentación del perfume. Añadir una medida que existe oculta indica que se
+  vuelva a mostrar. «Reemplazar» oculta la medida anterior.
+- Decisiones del propietario para la tienda: una medida de perfume completo con 0 unidades
+  o con marca manual de agotado no se muestra; si no queda ninguna, el perfume sale de
+  Perfumes completos y sigue en decants si los tiene. Reaparece al reponer o quitar la marca.
+  Los decants agotados siguen visibles con la etiqueta «Agotado».
+- La ficha avisa en Existencias y Presentaciones cuando una medida de perfume completo no se
+  verá en la tienda, y cuando el perfume no tendrá ninguna a la vista.
+
+Cambio de contrato pendiente de implementar: la arquitectura dice «Agotados visibles salvo
+filtro available» (búsqueda) y que la ficha lista presentaciones agotadas. Para perfumes
+completos pasa a excluirlas; se actualizará `docs/ARCHITECTURE.md` al implementar el backend.
+
+Verificación: 18 comprobaciones del flujo en Chromium, Firefox y WebKit (ocultar 1 ml, foco,
+grupo «Ocultas», guardado, medida oculta duplicada, aviso por 0 unidades y por agotado manual,
+volver a mostrar, reemplazo que oculta e inglés) y 168 estados de ancho de 320 a 3840 px con
+texto normal y muy grande más alto contraste, sin desbordamiento ni objetivos menores de 44 px.
+
+Ajuste de simetría (mismo día, a petición del propietario): en Existencias, la reserva de
+decants y cada perfume completo usan la misma fila: valor actual grande a la izquierda (ml
+actuales o unidades de la medida) y «Nueva existencia» con sus controles alineados a la
+derecha, por indicación posterior del propietario. Los controles −/+ de ambas secciones quedan
+en la misma vertical; en contenedores estrechos se apilan alineados a la izquierda. Verificado en Chromium, Firefox y WebKit: alineación idéntica, guardado y 84 estados de
+ancho de 320 a 3840 px con texto normal y muy grande, sin desbordamiento.
+
+## Inventario del panel R02 — aprobado el 20 de noviembre de 2026
+
+El propietario aprueba R02 con el ajuste del mismo día (lista a la izquierda, ficha a la derecha
+y medida escrita en ml). Huellas SHA-256 de la versión aprobada:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/admin-inventory.html` | `b0a23b13a118efe7e2adaf514ee38faaf495d0ca5870587294544af0ed0d3c1a` |
+| `design/prototypes/admin-inventory-dispositivos.html` | `a2c6b5710555edab21fbf1d8b06bdfef515daecb11c0f3ccd5766811d5e711ba` |
+| `design/assets/admin-inventory.css` | `637260c1cdb710ba76a09afe06afdf8fe5dffaed686ce674bc47373029e4c551` |
+| `design/assets/admin-inventory.js` | `f430d329febdc521a5f7b79abe45a39fa8c22f42c404f31c8159ab5ba1abedfb` |
+| `design/assets/admin-inventory-data.js` | `4178648cb16d6bd59c38546785e40b988db75385d8d31b8899c9e65269bfd4f0` |
+
+
+Tras ver R01, el propietario indica que la vista está muy cargada de información y pide poder
+modificar la foto, los precios y las presentaciones en ml de decants y perfumes completos.
+Elige: lista compacta, ficha única por perfume con pestañas y respetar la arquitectura para
+los ml (tipo y volumen inmutables; cambiar de medida desactiva la anterior y crea otra).
+Se rehacen en el mismo lugar `design/prototypes/admin-inventory.html`,
+`design/assets/admin-inventory.{css,js}` y la revisión por dispositivo
+`design/prototypes/admin-inventory-dispositivos.html`; los datos no cambian.
+
+- Lista: buscador, selector de existencias con recuentos y «Filtros» plegado (familia, público,
+  casa, presentación y orden). Se retiran título grande, texto introductorio y tarjetas de
+  resumen. Cada fila: foto, casa, nombre, ml y unidades, y un único estado.
+- Ficha con pestañas Existencias, Presentaciones y Foto, un solo «Guardar cambios» y aviso
+  de cambios sin guardar. El motivo solo aparece cuando cambian las existencias.
+- Presentaciones: precio y estado (a la venta, agotado, desactivada); añadir una medida
+  escribiendo sus ml; si no existe, también se crea en Configuración; «Reemplazar» desactiva
+  la anterior y crea la nueva. Pedidos y cotizaciones conservan la presentación original.
+- Foto: subir JPEG, PNG o WebP (5 MiB, 12,5 MP, hasta cinco por perfume), elegir de la
+  biblioteca, marcar principal, quitar del perfume y texto alternativo ES/EN.
+
+Pendientes de decisión: umbral de stock bajo (propuesto: menos de 15 ml o 1 unidad o menos),
+motivos rápidos y colores de estado. Requiere backend previo: listado administrativo con
+saldos y filtro por existencias, y definir si el guardado de la ficha (precios, estados,
+presentaciones, fotos y ajustes, hoy en endpoints distintos) es transaccional o por partes
+con aviso de fallo parcial; ambos cambian contratos y necesitan aprobación.
+
+Verificación: recorrido de 27 comprobaciones por navegador (81 en total) en Chromium,
+Firefox y WebKit: motivo obligatorio, precio inválido, medida duplicada, reemplazo, alta de
+perfume completo, formato y megapíxeles rechazados, subida, principal, biblioteca, texto
+alternativo obligatorio, guardado, movimientos filtrados, flechas en pestañas, aviso al cambiar
+de perfume e idioma EN. 336 estados sin desbordamiento ni objetivos menores de 44 px en
+320/360/390/600/768/840/1024/1200/1366/1440/1600/1920/2560/3840 px, lista y las tres
+pestañas, con texto normal y con texto muy grande más alto contraste. Sin errores de consola.
+Servidor estático temporal en 4367. Sin pruebas en dispositivos físicos ni lector de pantalla real.
+
+Ajuste del mismo día, a petición del propietario: la lista pasa a la izquierda y la ficha a la
+derecha desde 900 px de contenedor (en móvil la ficha sigue a pantalla completa), y la medida
+de una presentación nueva o de reemplazo se escribe en ml en un campo de texto, sin selector de
+medidas fijas. Si los ml escritos no existen en Configuración → Presentaciones, la ficha lo
+indica y se crean al guardar; se mantiene que los ml de una presentación existente no se editan.
+Verificado de nuevo en Chromium, Firefox y WebKit: 42 comprobaciones del flujo (orden de
+columnas, medida escrita, 0 y duplicado rechazados, decimales con coma, Intro, reemplazo,
+guardado, foto e inglés) y 336 estados de ancho, pestaña y accesibilidad sin fallos.
+
+R01 (17 de noviembre de 2026, sustituida por R02 sin aprobarse): tarjetas con barra de
+existencias, resumen de cuatro cifras, filtros en fichas visibles y editor solo de existencias.
+
 ## Animaciones controladas por accesibilidad — autorizado el 14 de noviembre de 2026
 
 El propietario solicita mantener las animaciones del sitio aunque Windows u otro sistema

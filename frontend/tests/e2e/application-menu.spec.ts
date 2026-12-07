@@ -20,7 +20,7 @@ test("menú central: teclado, accesibilidad y adaptación por dispositivo", asyn
     await toggle.click();
     await expect(menu).toBeVisible();
     await expect(
-      menu.getByRole("link", { name: "Acceso administrativo" }),
+      menu.getByRole("link", { name: "Iniciar sesión" }),
     ).toBeVisible();
     await expect(menu.locator("[data-menu-permission]:visible")).toHaveCount(0);
     expect(
@@ -62,7 +62,7 @@ test("menú central: teclado, accesibilidad y adaptación por dispositivo", asyn
         .locator(".main-menu-panel")
         .evaluate((panel) => panel.scrollWidth <= panel.clientWidth),
     ).toBe(true);
-    const access = menu.getByRole("link", { name: "Acceso administrativo" });
+    const access = menu.getByRole("link", { name: "Iniciar sesión" });
     await expect(access).toBeVisible();
     await access.focus();
     await page.keyboard.press("Tab");

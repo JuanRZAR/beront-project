@@ -2,6 +2,8 @@ import { addVariant, bindSummary } from "./summary";
 import { bindLiveFilters } from "./liveFilters";
 import { translate, money, number, type Locale } from "../../shared/i18n";
 import { parsePerfume, type Perfume } from "./perfume";
+import { bindInlineScene } from "./inline";
+import "./decantMinimum";
 import { animateNumber, reducedMotion } from "../../shared/components/motion";
 import {
   FALLBACK,
@@ -30,9 +32,11 @@ function init(root: HTMLElement) {
     form = q<HTMLFormElement>("#studio-filters"),
     summary = root.querySelector<HTMLElement>("[data-summary]");
   let current: Perfume | null = null,
+    collapsed = false,
     chosen = 0,
     shownPrice = 0,
     swapTimer = 0;
+  const inline = bindInlineScene(root, scene, reducedMotion);
   const yOf = (level: number) => 410 - level * 320;
   const largest = () =>
     Math.max(...current!.variants.map((size) => Number(size.volume)));
@@ -59,6 +63,7 @@ function init(root: HTMLElement) {
     liquid.style.setProperty("--drop", yOf(levelOf(chosen)) + "px");
     if (add && addLabel) {
       add.disabled = !size.available;
+      add.toggleAttribute("data-soldout", !size.available);
       addLabel.textContent = t(size.available ? "quickAdd" : "soldOut");
     }
     announce.textContent = `${current.brand} ${current.name}, ${number(size.volume)} ml, ${money(size.price)}`;
@@ -147,11 +152,8 @@ function init(root: HTMLElement) {
     const url = new URL(location.href);
     url.searchParams.set("selected", perfume.slug);
     history.replaceState(null, "", url);
-    if (user && window.innerWidth < 840)
-      scene.scrollIntoView({
-        behavior: reducedMotion() ? "auto" : "smooth",
-        block: "start",
-      });
+    collapsed = false;
+    layoutScene(user);
   }
   /* Arrastre del nivel del frasco */
   let dragging = false;
@@ -193,34 +195,68 @@ function init(root: HTMLElement) {
   bindSummary(summary);
   /* Lista y filtros sin recargar la página */
   const results = () => q("[data-results]");
+  const cardFor = (slug: string) =>
+    [...results().querySelectorAll<HTMLElement>(".studio-card")].find(
+      (card) => parsePerfume(card.dataset.product)?.slug === slug,
+    );
   function bindCards() {
     results()
       .querySelectorAll<HTMLElement>(".studio-card")
       .forEach((card) =>
-        card.addEventListener("click", () => select(card, true)),
+        card.addEventListener("click", (event) => {
+          if (!inline.active() || !inline.isOpen(card)) {
+            select(card, true);
+            // Con teclado el detalle queda antes de la lista en el orden de tabulación.
+            if (event.detail === 0 && !inline.active())
+              (sizesBox.children[chosen] as HTMLElement | undefined)?.focus();
+            return;
+          }
+          collapsed = true;
+          markCurrent();
+          inline.close();
+        }),
       );
   }
   function markCurrent() {
     if (!current) return;
+    const pressed = !(collapsed && inline.active());
     results()
       .querySelectorAll<HTMLElement>(".studio-card")
       .forEach((card) =>
         card.setAttribute(
           "aria-pressed",
-          String(parsePerfume(card.dataset.product)?.slug === current!.slug),
+          String(
+            pressed &&
+              parsePerfume(card.dataset.product)?.slug === current!.slug,
+          ),
         ),
       );
+  }
+  function layoutScene(animate: boolean) {
+    if (!inline.active()) {
+      inline.detach();
+      markCurrent();
+      return;
+    }
+    const card = current && !collapsed ? cardFor(current.slug) : undefined;
+    if (card) inline.open(card, animate, animate);
+    else if (current) inline.park();
   }
   bindLiveFilters({
     root,
     form,
     regions: ["[data-results]"],
     selected: () => current?.slug,
+    beforeSwap: () => {
+      if (inline.active()) inline.park();
+    },
     onSwap: () => {
       bindCards();
       markCurrent();
+      layoutScene(false);
     },
   });
+  addEventListener("resize", () => layoutScene(false));
   bindCards();
   const start = results().querySelector<HTMLElement>(
     '.studio-card[aria-pressed="true"]',

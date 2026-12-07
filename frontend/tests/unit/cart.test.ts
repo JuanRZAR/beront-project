@@ -106,9 +106,16 @@ test("las cotizaciones requieren moneda y decimales válidos", () => {
     total: "0.00",
     whatsapp_url: null,
     configuration_error: "WHATSAPP_NOT_CONFIGURED",
+    decant_subtotal: "0.00",
+    decant_minimum: "15.00",
+    decant_shortfall: "0.00",
   };
   expect(validateQuote(quote)).toBe(quote);
   expect(() => validateQuote({ ...quote, total: "0.001" })).toThrow();
+  expect(() => validateQuote({ ...quote, decant_shortfall: "1" })).toThrow();
+  expect(() =>
+    validateQuote({ ...quote, decant_minimum: undefined } as unknown as Quote),
+  ).toThrow();
   expect(() =>
     validateQuote({ ...quote, whatsapp_url: "javascript:alert(1)" }),
   ).toThrow();

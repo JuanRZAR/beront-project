@@ -87,6 +87,7 @@ function init(root: HTMLElement) {
     shownPrice = target;
     if (add && addLabel) {
       add.disabled = !size.available;
+      add.toggleAttribute("data-soldout", !size.available);
       addLabel.textContent = t(size.available ? "quickAdd" : "soldOut");
     }
     announce.textContent =

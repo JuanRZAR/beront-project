@@ -195,10 +195,21 @@ def main():
                     reason="Prueba de solicitud sin existencias",
                     operation_id=uuid4(),
                 )
-                services.catalog.create_variant(
+                bottle = services.catalog.create_variant(
                     product.id,
                     {"kind": "full_bottle", "volume_ml": Decimal("100"), "price": Decimal("120")},
                     admin.id,
+                )
+                # Los perfumes completos sin unidades no se muestran en la tienda.
+                balances, _ = services.inventory.list_balances(kind="full_bottle")
+                services.inventory.adjust(
+                    actor_id=admin.id,
+                    kind="full_bottle",
+                    target_id=bottle.id,
+                    delta=Decimal("1"),
+                    version=next(b.version for b, _ in balances if b.target_id == bottle.id),
+                    reason="Unidad de prueba del perfume completo",
+                    operation_id=uuid4(),
                 )
                 services.catalog.create_variant(
                     product.id,
