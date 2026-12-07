@@ -186,6 +186,8 @@ El WhatsApp comercial configurado por el propietario es `593939237376` (09392373
 `backend/.env` usa `CART_REQUIRES_STOCK=false`; no se asignaron existencias ficticias. Para
 restablecer la validación de saldo del catálogo y carrito, usar `true` y cargar nuevamente el
 backend conforme a la regla 17 de AGENTS.md. Las marcas manuales de agotado siguen vigentes.
+Con `false` los perfumes completos con 0 unidades se muestran en la tienda; con `true` se ocultan
+(regla del 7 de diciembre de 2026, igual que en producción).
 `frontend/.env.example` documenta `PUBLIC_CART_ENABLED=true`, independiente del menú limitado.
 El diálogo permite cantidades, eliminación y resumen; WhatsApp requiere envío manual del cliente.
 El checkout y los pedidos continúan validando inventario y permanecen fuera del menú público.

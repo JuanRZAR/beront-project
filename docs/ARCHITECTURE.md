@@ -6,6 +6,18 @@ La aprobación arquitectónica no aprueba los prototipos visuales.
 Conexión vigente en este equipo: `beront-bd2`, PostgreSQL 18 de Postgres.app en `127.0.0.1:5432`,
 para ejecución y migraciones, según `backend/.env`.
 
+## Perfumes completos según CART_REQUIRES_STOCK, 7 de diciembre de 2026
+
+El propietario decide que la regla de perfumes completos dependa de `CART_REQUIRES_STOCK` y
+sustituye la del 20 de noviembre de 2026. Con `true`, una presentación completa con 0 unidades o
+marcada agotada no se muestra en listados, ficha ni filtros. Con `false`, solo se oculta la
+marcada agotada; con 0 unidades se muestra y se puede solicitar por WhatsApp. Producción y el
+entorno local usan `false`; el valor predeterminado del código sigue siendo `true`.
+`GET /admin/inventory/products` devuelve `meta.store_requires_stock` y la ficha del panel solo
+avisa de que una medida no se verá por falta de unidades o reserva cuando vale `true`.
+Checkout, pedidos y validación de pagos mantienen las reglas de inventario en ambos modos.
+Sin cambios de esquema, migraciones ni dependencias.
+
 ## Inventario como ficha única R05-A, 1 de diciembre de 2026
 
 El propietario aprueba la variante A: el nombre se edita en la pestaña Datos y se aplica con
@@ -145,9 +157,10 @@ registrado mediante CommerceService como `593939237376`, conservando los términ
 Ante la ausencia de existencias registradas, autoriza «por ahora coloquemos abierto, sin
 especificar cantidad». Esta excepción permite solicitudes; no confirma ventas ni inventa stock.
 
-`CART_REQUIRES_STOCK=true` mantiene la validación estricta por defecto. El entorno local usa
-`false`: CatalogQueryFacade admite cotizar sin saldo y el catálogo público presenta como
-seleccionables los productos publicados, activos y no agotados manualmente. `available` en este
+`CART_REQUIRES_STOCK=true` mantiene la validación estricta por defecto. Producción y el entorno
+local usan `false`: CatalogQueryFacade admite cotizar sin saldo y el catálogo público presenta
+como seleccionables los productos publicados, activos y no agotados manualmente, incluidos los
+perfumes completos con 0 unidades (regla del 7 de diciembre de 2026). `available` en este
 modo indica que se admite solicitar la presentación; no acredita existencias. Las consultas
 privadas, el checkout, los pedidos y las validaciones de pago mantienen las reglas de inventario.
 La selección estática utilizada por OrderService conserva `require_stock=true` por defecto.
@@ -749,7 +762,8 @@ Todas las rutas siguientes llevan prefijo /api/v1:
 - GET/POST /admin/inventory/products, PUT /admin/inventory/products/{id} (ficha del panel,
   aprobada el 20 de noviembre de 2026; R05-A el 1 de diciembre de 2026). El listado devuelve
   todos los perfumes, también archivados, con datos, clasificaciones, estado, presentaciones,
-  fotos y saldos con versión. PUT aplica en una sola transacción datos y estado (`details`),
+  fotos y saldos con versión, y `meta.store_requires_stock` con el valor de
+  `CART_REQUIRES_STOCK`. PUT aplica en una sola transacción datos y estado (`details`),
   casa (`house`), precios,
   estados (`sale`, `soldout`, `off`), medidas nuevas (crea la presentación global si falta),
   existencias absolutas con versión y motivo obligatorio, y la lista ordenada de fotos de la
@@ -794,8 +808,9 @@ available, sort, page, page_size, locale.
 AND entre dimensiones; OR entre valores de una dimensión. Precio/tamaño deben coincidir
 en la misma presentación. Precio desde y ordenamiento usan las presentaciones coincidentes.
 Agotados visibles salvo filtro available, excepto perfumes completos: una presentación completa
-con 0 unidades o marcada agotada no se muestra en listados, ficha ni filtros, y el perfume sale de
-Perfumes completos si no le queda ninguna (decisión del 20 de noviembre de 2026). Orden name, price_asc, price_desc.
+marcada agotada no se muestra en listados, ficha ni filtros; con `CART_REQUIRES_STOCK=true`
+tampoco la que tiene 0 unidades. El perfume sale de Perfumes completos si no le queda ninguna
+(decisión del 7 de diciembre de 2026). Orden name, price_asc, price_desc.
 Página 24, máximo 48. Rechazar parámetros desconocidos. Nombre/casa en búsqueda textual.
 
 ## F. OWASP Top 10:2025

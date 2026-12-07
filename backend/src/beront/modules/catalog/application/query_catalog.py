@@ -35,10 +35,11 @@ class CatalogQueryFacade:
         self.uow_factory = uow_factory
         self.require_stock = require_stock
 
-    @staticmethod
-    def _hidden_bottles(products, repository):
-        """Full bottles without units or marked sold out are not shown in the store."""
+    def _hidden_bottles(self, products, repository):
+        """Full bottles marked sold out are not shown; with require_stock, neither without units."""
         bottles = [v for p in products for v in p.variants if v.kind == "full_bottle"]
+        if not self.require_stock:
+            return {v.id for v in bottles if v.sold_out}
         units = repository.amounts("full_bottle", [v.id for v in bottles]) if bottles else {}
         return {v.id for v in bottles if v.sold_out or units.get(v.id, Decimal("0")) <= 0}
 

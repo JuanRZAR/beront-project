@@ -1,5 +1,13 @@
 # Memoria del proyecto BÉRONT
 
+## Perfumes completos según CART_REQUIRES_STOCK — 7 de diciembre de 2026
+
+Producción usa `CART_REQUIRES_STOCK=false` y tras R05 ocultaba los perfumes completos sin
+unidades. Decisión del propietario: con `false` solo se ocultan los marcados agotados; con `true`
+también los de 0 unidades. Local y `.env.example` de producción pasan a `false`; el código
+mantiene `true` por defecto. El panel recibe `meta.store_requires_stock` para sus avisos.
+Detalle en `docs/ARCHITECTURE.md` y `docs/AUDITORIA.md` (AUD-16).
+
 ## Pruebas por equipos — 6 de diciembre de 2026
 
 24 equipos y 5 perspectivas contra la compilación de producción: 104 de 104 en cuatro pasadas.

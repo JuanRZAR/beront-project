@@ -78,6 +78,7 @@ interface Boot {
   profiles: Definition[];
   presentations: PresentationRow[];
   canWrite: boolean;
+  storeRequiresStock: boolean;
   adminId: string;
   username: string;
 }
@@ -1050,9 +1051,13 @@ function start(boot: Boot & { sheets: Sheet[] }) {
       : null;
     return [
       old ? t("noteReplaces", { ml: num(old.mlC) }) : "",
-      a.kind === "full_bottle"
-        ? t(state.creating ? "noteNewBottleCreate" : "noteNewBottle")
-        : "",
+      a.kind !== "full_bottle"
+        ? ""
+        : state.creating
+          ? t("noteNewBottleCreate")
+          : boot.storeRequiresStock
+            ? t("noteNewBottle")
+            : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -1807,11 +1812,15 @@ function start(boot: Boot & { sheets: Sheet[] }) {
       else if (repl) note = t("noteReplaced", { ml: num(repl.mlC) });
       else if (v.kind === "decant" && dv.status === "soldout")
         [note, tone] = [t("noteDecantSold"), "warn"];
-      else if (v.kind === "decant" && effMl < v.mlC)
+      else if (boot.storeRequiresStock && v.kind === "decant" && effMl < v.mlC)
         [note, tone] = [t("noteInsufficient"), "warn"];
       else if (v.kind === "full_bottle" && dv.status === "soldout")
         [note, tone] = [t("noteBottleSold"), "warn"];
-      else if (v.kind === "full_bottle" && units === 0)
+      else if (
+        boot.storeRequiresStock &&
+        v.kind === "full_bottle" &&
+        units === 0
+      )
         [note, tone] = [t("noteNoUnits"), "warn"];
       if (!repl && statusOf(v) === "off" && dv.status !== "off")
         note = [t("shownPending"), note].filter(Boolean).join(" ");
@@ -1828,7 +1837,7 @@ function start(boot: Boot & { sheets: Sheet[] }) {
           ? ""
           : status === "soldout"
             ? t("noteBottleSold")
-            : units === 0
+            : boot.storeRequiresStock && units === 0
               ? t("noteNoUnits")
               : "";
     });
@@ -1839,7 +1848,8 @@ function start(boot: Boot & { sheets: Sheet[] }) {
       const visible = p.bottles.some(
         (b) =>
           d.vars[b.id]!.status === "sale" &&
-          (parseUnits(d.units[b.id]) ?? b.units) > 0,
+          (!boot.storeRequiresStock ||
+            (parseUnits(d.units[b.id]) ?? b.units) > 0),
       );
       visVar.hidden = !anyBottle || visible;
     }

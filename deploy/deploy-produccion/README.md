@@ -25,7 +25,7 @@ Ambos escuchan en el puerto 8000 como usuario 10001 y responden `GET /health` si
 | `DATABASE_URL` | api, migrate | URL generada por `vps-new-project`, con esquema `postgresql+psycopg://` |
 | `SECRET_KEY` | api | Clave aleatoria de al menos 32 caracteres |
 | `FRONTEND_ORIGIN` | api | `https://beront.com` |
-| `CART_REQUIRES_STOCK` | api | `true` |
+| `CART_REQUIRES_STOCK` | api | `false`: se admiten solicitudes sin existencias y los perfumes completos con 0 unidades se muestran. `true` exige existencias y los oculta |
 | `BACKEND_URL` | app | `http://api:8000` |
 | `SITE_HOSTS` | app | `beront.com` |
 | `TRUST_PROXY` | app | `true`: acepta `X-Real-IP` de nginx |
