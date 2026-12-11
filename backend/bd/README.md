@@ -9,7 +9,7 @@ backend/bd/
 └── <modulo>/funciones/<funcion>.sql
 ```
 
-Módulos: `comunes`, `identity`, `catalog`, `inventory`, `media`, `commerce` y `orders`.
+Módulos: `comunes`, `identity`, `catalog`, `inventory`, `media`, `commerce`, `orders` y `prizes`.
 Una función por archivo, con el nombre de la función. Cada archivo contiene la definición
 vigente; el historial está en Git. No existen carpetas de versión.
 

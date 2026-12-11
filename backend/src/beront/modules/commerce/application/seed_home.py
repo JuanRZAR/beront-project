@@ -7,6 +7,30 @@ from beront.shared.domain.errors import DomainError, NotFound
 def default_messages():
     rows = [
         (
+            "prize-wheel",
+            "tag",
+            "none",
+            "/prize-wheel",
+            "",
+            (
+                "Ruleta BÉRONT",
+                "Prueba tu",
+                "suerte.",
+                "Un decant gratis con tu compra de más de $50.",
+                "Girar ahora",
+                "",
+            ),
+            (
+                "BÉRONT prize wheel",
+                "Try your",
+                "luck.",
+                "A free decant with orders over $50.",
+                "Spin now",
+                "",
+            ),
+            [],
+        ),
+        (
             "welcome",
             "bottle",
             "none",

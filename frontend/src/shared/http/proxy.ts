@@ -22,7 +22,9 @@ export async function proxy(
   if (
     media
       ? !/^[a-f0-9]{32}\.webp$/.test(path)
-      : !/^v1\/(catalog|admin|auth|cart|checkout|orders)(\/|$)/.test(path)
+      : !/^v1\/(catalog|admin|auth|cart|checkout|orders|prize-wheel)(\/|$)/.test(
+          path,
+        )
   )
     return failure(404, "NOT_FOUND");
   if (

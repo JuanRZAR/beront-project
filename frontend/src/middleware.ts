@@ -72,12 +72,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
             ? "orders:read"
             : path.includes("/settings")
               ? "commerce:write"
-              : path.includes("/media")
-                ? "catalog:write"
-                : path.includes("/products/new") ||
-                    /\/products\/[a-f0-9-]+\/?$/.test(path)
+              : path.includes("/prize-wheel")
+                ? "prizes:manage"
+                : path.includes("/media")
                   ? "catalog:write"
-                  : "catalog:read_private";
+                  : path.includes("/products/new") ||
+                      /\/products\/[a-f0-9-]+\/?$/.test(path)
+                    ? "catalog:write"
+                    : "catalog:read_private";
         if (
           result.data.role !== "admin" ||
           !result.data.permissions.includes(required)

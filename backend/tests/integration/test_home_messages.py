@@ -11,8 +11,12 @@ ROOT = "/api/v1/admin/home/messages"
 
 def test_default_home_is_idempotent_and_does_not_publish_example(app, client, auth):
     seed = SeedHomeMessages(app.extensions["beront"].uow_factory)
-    assert seed.execute() == 6
-    assert len(client.get("/api/v1/home/messages").json["data"]) == 5
+    assert seed.execute() == 7
+    public = client.get("/api/v1/home/messages").json["data"]
+    assert len(public) == 6
+    wheel = next(row for row in public if row["slug"] == "prize-wheel")
+    assert wheel["primary_path"] == "/prize-wheel" and wheel["icon"] == "tag"
+    assert wheel["content"]["es"]["primary_label"] == "Girar ahora"
     rows = client.get(ROOT).json["data"]
     promotion = next(row for row in rows if row["slug"] == "promotion")
     assert not promotion["active"]
@@ -266,3 +270,10 @@ def test_daily_home_uses_current_catalog_images_and_ecuador_day(
             )
     visible = client.get("/api/v1/home/messages").json["data"]
     assert all(not row["images"] for row in visible if row["slug"] in daily)
+
+
+def test_prize_wheel_link_is_a_valid_home_destination(client, auth):
+    created = client.post(ROOT, json=message(primary_path="/prize-wheel"), headers=auth)
+    assert created.status_code == 201, created.json
+    wrong = client.post(ROOT, json=message(primary_path="/prize-wheels"), headers=auth)
+    assert wrong.status_code == 422 and wrong.json["error"]["code"] == "INVALID_MESSAGE_LINK"

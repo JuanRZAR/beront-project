@@ -1,4 +1,9 @@
 import { test, expect, type Route } from "@playwright/test";
+import { dismissPrizePromo } from "./promo";
+
+test.beforeEach(async ({ page }) => {
+  await dismissPrizePromo(page);
+});
 
 test("un fallo tardío de un filtro anterior no reemplaza el filtro vigente", async ({
   page,

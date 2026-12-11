@@ -1,4 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import { dismissPrizePromo } from "./promo";
+
+test.beforeEach(async ({ page }) => {
+  await dismissPrizePromo(page);
+});
 
 const storage = process.env.BERONT_E2E_STORAGE_STATE;
 if (storage) test.use({ storageState: JSON.parse(storage) });

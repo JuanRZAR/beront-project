@@ -2,6 +2,8 @@ import { parsePerfume, type Perfume } from "./perfume";
 import { itemPlacement, wrapDistance } from "./cylinder-layout";
 import { addVariant, bindSummary } from "./summary";
 import { bindLiveFilters } from "./liveFilters";
+import { bindFilterPanels } from "./filterPanel";
+import { bindBottleList } from "./bottleList";
 import { translate, money, number, type Locale } from "../../shared/i18n";
 import { animateNumber, reducedMotion } from "../../shared/components/motion";
 import { FALLBACK, css, photoColor, vivid } from "../../shared/components/vial";
@@ -10,6 +12,7 @@ const locale: Locale = document.documentElement.lang === "en" ? "en" : "es",
 const root = document.querySelector<HTMLElement>("[data-cylinder]");
 if (root) init(root);
 function init(root: HTMLElement) {
+  bindFilterPanels(root);
   const q = <T extends HTMLElement>(selector: string) =>
     root.querySelector<T>(selector)!;
   const cyl = q("[data-cyl]"),
@@ -166,7 +169,8 @@ function init(root: HTMLElement) {
   next.addEventListener("click", () => go(current + 1));
   root.addEventListener("keydown", (event) => {
     const target = event.target as HTMLElement;
-    if (target.closest("input, select, textarea, details")) return;
+    if (target.closest("input, select, textarea, details, .cyl-filters"))
+      return;
     if (event.key === "ArrowRight") go(current + 1);
     if (event.key === "ArrowLeft") go(current - 1);
   });
@@ -205,13 +209,21 @@ function init(root: HTMLElement) {
     window.setTimeout(paintSize, 1400);
   });
   bindSummary(root.querySelector<HTMLElement>("[data-summary]"));
+  const list = bindBottleList(root, (slug) => {
+    const index = perfumes.findIndex((perfume) => perfume?.slug === slug);
+    if (index >= 0 && index !== current) go(index);
+  });
   /* Filtros sin recargar */
   bindLiveFilters({
     root,
     form: q<HTMLFormElement>("#cylinder-filters"),
     regions: ["[data-cyl]", "[data-thumbs]", "[data-results]"],
     selected: () => perfumes[current]?.slug,
-    onSwap: setup,
+    beforeSwap: () => list.beforeSwap?.(),
+    onSwap: () => {
+      setup();
+      list.refresh();
+    },
   });
   setup();
 }

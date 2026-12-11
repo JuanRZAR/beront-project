@@ -31,7 +31,7 @@ form.addEventListener("submit", async (event) => {
         password: values.get("password"),
       }),
     );
-    location.replace("/" + locale + "/admin/products");
+    location.replace("/" + locale + "/admin/inventory");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
       error.textContent = t("loginError");

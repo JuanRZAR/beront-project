@@ -262,9 +262,9 @@ const es: Record<string, string> = {
   decantMissing: "Te faltan {amount}",
   decantMet: "Mínimo cumplido",
   decantBlocked:
-    "El pedido mínimo no se ajusta. Tus decants suman {subtotal}. El pedido mínimo es de {minimum}; agrega {shortfall} más en decants para enviar tu pedido. El mínimo es solo en productos: el valor del envío no está incluido ni cuenta para alcanzarlo.",
+    "Agrega {shortfall} más en decants para llegar al mínimo de {minimum}. El envío no cuenta para el mínimo.",
   decantMinimum:
-    "El pedido mínimo de decants es de $15 en productos. El valor del envío no está incluido ni cuenta para alcanzarlo.",
+    "El pedido mínimo de decants es de $15. El envío no cuenta para el mínimo.",
 };
 
 const en: Record<string, string> = {
@@ -524,9 +524,9 @@ const en: Record<string, string> = {
   decantMissing: "{amount} to go",
   decantMet: "Minimum reached",
   decantBlocked:
-    "Your order does not meet the minimum. Your decants add up to {subtotal}. The minimum order is {minimum}; add {shortfall} more in decants to send your order. The minimum covers products only: shipping is not included and does not count toward it.",
+    "Add {shortfall} more in decants to reach the {minimum} minimum. Shipping does not count toward the minimum.",
   decantMinimum:
-    "The decant minimum order is $15 in products. Shipping is not included and does not count toward it.",
+    "The decant minimum order is $15. Shipping does not count toward the minimum.",
 };
 
 export default { es, en } as Record<"es" | "en", Record<string, string>>;

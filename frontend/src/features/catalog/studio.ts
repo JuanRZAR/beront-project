@@ -1,5 +1,6 @@
 import { addVariant, bindSummary } from "./summary";
 import { bindLiveFilters } from "./liveFilters";
+import { bindFilterPanels } from "./filterPanel";
 import { translate, money, number, type Locale } from "../../shared/i18n";
 import { parsePerfume, type Perfume } from "./perfume";
 import { bindInlineScene } from "./inline";
@@ -17,6 +18,7 @@ const locale: Locale = document.documentElement.lang === "en" ? "en" : "es",
 const root = document.querySelector<HTMLElement>("[data-studio]");
 if (root) init(root);
 function init(root: HTMLElement) {
+  bindFilterPanels(root);
   const q = <T extends HTMLElement>(selector: string) =>
     root.querySelector<T>(selector)!;
   const scene = root.querySelector<HTMLElement>(".studio-scene")!,

@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { dismissPrizePromo } from "./promo";
+
+test.beforeEach(async ({ page }) => {
+  await dismissPrizePromo(page);
+});
 
 test("menú central: teclado, accesibilidad y adaptación por dispositivo", async ({
   page,
@@ -108,7 +113,9 @@ test("los accesos administrativos siguen la sesión real y el cierre la revoca",
     .locator('[name="password"]')
     .fill(process.env.BERONT_E2E_PASSWORD!);
   await page.getByRole("button", { name: "Ingresar", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/products/);
+  await expect(page).toHaveURL(/\/admin\/inventory/);
+  // Inventario oculta el menú flotante desde 840 px: se abre desde la tienda.
+  await page.goto("/es/");
   await page.locator("#main-menu-toggle").click();
   const menu = page.locator("#main-menu-dialog");
   await expect(

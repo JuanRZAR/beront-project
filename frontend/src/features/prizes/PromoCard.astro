@@ -1,0 +1,70 @@
+---
+import Icon from "../../shared/components/Icon.astro";
+import { translate, type Locale } from "../../shared/i18n";
+import "../../shared/styles/prize-promo.css";
+
+interface Props {
+  locale: Locale;
+  id: string;
+  heading?: "h2" | "p";
+  dismiss?: boolean;
+}
+const { locale, id, heading = "p", dismiss = false } = Astro.props;
+const t = translate(locale);
+const Title = heading;
+---
+
+<section class="menu-promo" aria-labelledby={id}>
+  {dismiss && (
+    <button
+      type="button"
+      class="icon-button promo-dialog-close"
+      data-promo-close
+      aria-label={t("prizeClose")}
+    >
+      <Icon name="close" />
+    </button>
+  )}
+  <div class="menu-promo-art" aria-hidden="true" data-promo-art>
+    <span class="menu-promo-badge">
+      <Icon name="wheel" />
+    </span>
+  </div>
+  <div class="menu-promo-text">
+    <p class="menu-promo-eyebrow">{t("prizePromo")}</p>
+    <Title class="menu-promo-title" id={id}>
+      {`${t("prizePromoTitle")} `}
+      <em>{t("prizePromoEmphasis")}</em>
+    </Title>
+    <p class="menu-promo-lead">{t("prizePromoLead")}</p>
+    <ol class="menu-promo-steps" aria-label={t("prizePromoSteps")}>
+      <li>
+        <Icon name="ticket" />
+        <span>{t("prizePromoStep1")}</span>
+      </li>
+      <li>
+        <Icon name="wheel" />
+        <span>{t("prizePromoStep2")}</span>
+      </li>
+      <li>
+        <Icon name="whatsapp" />
+        <span>{t("prizePromoStep3")}</span>
+      </li>
+    </ol>
+    <div class="promo-dialog-actions">
+      <a class="menu-promo-cta" href={`/${locale}/prize-wheel`}>
+        {t("prizePromoGo")}
+        <Icon name="next" />
+      </a>
+      {dismiss && (
+        <button
+          type="button"
+          class="text-button promo-dialog-later"
+          data-promo-close
+        >
+          {t("prizePromoLater")}
+        </button>
+      )}
+    </div>
+  </div>
+</section>

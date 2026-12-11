@@ -83,6 +83,18 @@ def test_login_rate_limit(settings):
     app.extensions["beront"].engine.dispose()
 
 
+def test_prize_wheel_check_and_spin_share_one_rate_limit(settings):
+    app = create_app(replace(settings, rate_limits=True))
+    client = app.test_client()
+    body = {"code": "RUL-AAAA-BBBB", "locale": "es"}
+    for index in range(10):
+        path = "/api/v1/prize-wheel/" + ("check" if index % 2 else "spin")
+        assert client.post(path, json=body).status_code == 404
+    assert client.post("/api/v1/prize-wheel/check", json=body).status_code == 429
+    assert client.post("/api/v1/prize-wheel/spin", json=body).status_code == 429
+    app.extensions["beront"].engine.dispose()
+
+
 def test_root_reports_api_ready_and_version(client):
     response = client.get("/")
     assert response.status_code == 200

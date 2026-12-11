@@ -30,7 +30,10 @@ if (root) {
     if (autoplay && !hovering && !document.hidden && slides.length > 1) {
       void root.offsetWidth;
       root.setAttribute("data-running", "");
-      timer = window.setTimeout(() => show(index + 1), 7000);
+      timer = window.setTimeout(() => {
+        if (document.querySelector("dialog[open]")) schedule();
+        else show(index + 1);
+      }, 7000);
     }
   };
   const show = (next: number, manual = false) => {
@@ -91,6 +94,7 @@ if (root) {
     schedule();
   });
   document.addEventListener("visibilitychange", schedule);
+  document.addEventListener("close", schedule, true);
   window.addEventListener("beront:a11y", schedule);
   schedule();
 }

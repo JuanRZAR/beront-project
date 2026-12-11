@@ -1,3 +1,8 @@
+# Ruleta de premios — 11 de diciembre de 2026
+
+Estado: corregido y verificado en local. Detalle de los cambios, los fallos AUD-17 a AUD-39, sus
+correcciones y la verificación por dispositivo en [REPORTE_RULETA.md](REPORTE_RULETA.md).
+
 # Perfumes completos ocultos en producción — 7 de diciembre de 2026
 
 Estado: corregido y verificado en local con base y servidores temporales; la comprobación del

@@ -9,7 +9,7 @@ def validate_message(data):
         if key == "secondary_path" and not path:
             continue
         if not re.fullmatch(
-            r"/(?:catalog/(?:decants|full-bottles)|orders|checkout|products/[a-z0-9]+(?:-[a-z0-9]+)*)(?:\?kind=(?:decant|full_bottle))?",
+            r"/(?:catalog/(?:decants|full-bottles)|orders|checkout|prize-wheel|products/[a-z0-9]+(?:-[a-z0-9]+)*)(?:\?kind=(?:decant|full_bottle))?",
             path,
         ):
             raise DomainError("INVALID_MESSAGE_LINK", "Selecciona un enlace interno de la tienda.")

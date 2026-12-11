@@ -5,7 +5,8 @@ export function isStorefrontLink(path: string) {
   if (!catalogOnly) return true;
   const pathname = (path.split(/[?#]/, 1)[0] ?? path).replace(/\/$/, "") || "/";
   return (
-    ["/", "/catalog/decants", "/catalog/full-bottles"].includes(pathname) ||
-    pathname.startsWith("/products/")
+    ["/", "/catalog/decants", "/catalog/full-bottles", "/prize-wheel"].includes(
+      pathname,
+    ) || pathname.startsWith("/products/")
   );
 }

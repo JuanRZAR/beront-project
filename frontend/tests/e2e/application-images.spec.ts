@@ -1,5 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
+import { dismissPrizePromo } from "./promo";
+
+test.beforeEach(async ({ page }) => {
+  await dismissPrizePromo(page);
+});
 
 test("las fotografías conservan el alfa y caben sin marcos en las vistas reales", async ({
   page,

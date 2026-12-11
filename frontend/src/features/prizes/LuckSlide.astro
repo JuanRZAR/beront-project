@@ -1,0 +1,61 @@
+---
+import Icon from "../../shared/components/Icon.astro";
+import { translate, type Locale } from "../../shared/i18n";
+import type { Perfume } from "./reel";
+import "../../shared/styles/prize-luck.css";
+
+interface Props {
+  locale: Locale;
+  label: string;
+  photos: Perfume[];
+}
+const { locale, label, photos } = Astro.props;
+const t = translate(locale);
+const loop = [...photos, ...photos];
+---
+
+<article
+  class="home-slide home-slide-luck"
+  data-home-slide
+  data-active=""
+  aria-hidden="false"
+  aria-roledescription={t("homeMessage")}
+  aria-label={label}
+>
+  <div class="home-copy luck-copy">
+    <p class="luck-eyebrow">{t("prizeLuckEyebrow")}</p>
+    <h2>
+      {t("prizeLuckTitle")} <em>{t("prizeLuckEmphasis")}</em>
+    </h2>
+    <p class="luck-line">{t("prizeLuckLine")}</p>
+    <a class="luck-cta" href={`/${locale}/prize-wheel`}>
+      {t("prizeLuckCta")}
+      <Icon name="next" />
+    </a>
+  </div>
+  <div class="luck-stage" aria-hidden="true">
+    <span class="luck-glow"></span>
+    <span class="luck-beam"></span>
+    <span class="luck-pointer"></span>
+    <div class="luck-reel">
+      <ol class="luck-track">
+        {loop.map((perfume) => (
+          <li>
+            <img src={perfume.image_url} alt="" decoding="async" />
+          </li>
+        ))}
+      </ol>
+      <div class="luck-reel-lit">
+        <ol class="luck-track">
+          {loop.map((perfume) => (
+            <li>
+              <img src={perfume.image_url} alt="" decoding="async" />
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+    <span class="luck-spot"></span>
+    <span class="luck-floor"></span>
+  </div>
+</article>

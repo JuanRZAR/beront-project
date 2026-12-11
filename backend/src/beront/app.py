@@ -15,6 +15,7 @@ from beront.modules.identity.presentation.routes import make_blueprint as identi
 from beront.modules.inventory.presentation.routes import make_blueprint as inventory_blueprint
 from beront.modules.media.presentation.routes import make_blueprint as media_blueprint
 from beront.modules.orders.presentation.routes import make_blueprint as orders_blueprint
+from beront.modules.prizes.presentation.routes import make_blueprint as prizes_blueprint
 from beront.shared.infrastructure.logging import configure_logging
 from beront.shared.presentation.errors import install_errors
 from beront.shared.presentation.security import client_address, install_security
@@ -62,6 +63,7 @@ def create_app(settings=None, mailer=None):
     app.register_blueprint(commerce_blueprint())
     app.register_blueprint(orders_blueprint(csrf, limiter))
     app.register_blueprint(cart_blueprint(csrf, limiter))
+    app.register_blueprint(prizes_blueprint(csrf, limiter))
     install_cli(app)
 
     @app.get("/health")

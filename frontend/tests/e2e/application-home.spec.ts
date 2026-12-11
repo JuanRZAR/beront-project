@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
+import { dismissPrizePromo } from "./promo";
 
 test.setTimeout(120000);
 
@@ -13,11 +14,27 @@ test("el Home muestra mensajes reales, enlaces, idiomas y tamaños adaptados", a
     );
   });
   await page.goto("/es/");
-  const slides = page.locator("[data-home-slide]");
-  await expect(slides).toHaveCount(5);
-  await expect(page.locator("[data-home-slide][data-active]")).toContainText(
-    "Una esencia.",
+  const promo = page.locator("dialog[data-prize-promo]");
+  await expect(promo).toBeVisible();
+  await expect(promo.locator("h2")).toHaveText(
+    "Gira la ruleta y gana un decant gratis.",
   );
+  await page.keyboard.press("Escape");
+  await expect(promo).toBeHidden();
+  await page.reload();
+  await expect(promo).toBeVisible();
+  await page.keyboard.press("Escape");
+  await dismissPrizePromo(page);
+  const slides = page.locator("[data-home-slide]");
+  await expect(slides).toHaveCount(6);
+  const first = page.locator("[data-home-slide][data-active]");
+  await expect(first).toHaveClass(/home-slide-luck/);
+  await expect(first).toContainText("Prueba tu suerte.");
+  await expect(first.locator("a").first()).toHaveAttribute(
+    "href",
+    "/es/prize-wheel",
+  );
+  await expect(slides.nth(1)).toContainText("Una esencia.");
   await expect(page.locator("main")).not.toContainText("Tu promoción");
   const widths = [
     320, 360, 390, 412, 599, 600, 768, 820, 839, 840, 1024, 1200, 1440, 1600,
@@ -29,7 +46,7 @@ test("el Home muestra mensajes reales, enlaces, idiomas y tamaños adaptados", a
       await page.evaluate((large) => {
         document.documentElement.dataset.text = large ? "xlarge" : "";
       }, large);
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 6; i++) {
         await page.locator("[data-home-dot]").nth(i).click();
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth),
@@ -63,7 +80,7 @@ test("el Home muestra mensajes reales, enlaces, idiomas y tamaños adaptados", a
   await expect(page).toHaveURL(/\/es\/catalog\/decants/);
   await page.goto("/en/");
   await expect(page.locator("[data-home-slide][data-active]")).toContainText(
-    "One essence.",
+    "Try your luck.",
   );
   await expect(page.locator("[data-home-toggle]")).toBeDisabled();
 });
@@ -73,7 +90,21 @@ test("el carrusel se pausa y respeta la reducción de movimiento", async ({
 }) => {
   await page.clock.install();
   await page.goto("/es/");
+  const promo = page.locator("dialog[data-prize-promo]");
+  await expect(promo).toBeVisible();
   const slides = page.locator("[data-home-slide]");
+  await page.clock.fastForward(7100);
+  await expect(slides.first()).toHaveAttribute("data-active", "");
+  // El evento close llega en una tarea aparte; se espera antes de adelantar el reloj simulado.
+  await promo.evaluate((dialog) =>
+    dialog.addEventListener("close", () => (dialog.dataset.closed = ""), {
+      once: true,
+    }),
+  );
+  await page.keyboard.press("Escape");
+  await expect(promo).toHaveAttribute("data-closed", "");
+  await expect(promo).toBeHidden();
+  await dismissPrizePromo(page);
   await page.clock.fastForward(7100);
   await expect(slides.nth(1)).toHaveAttribute("data-active", "");
   await page.locator("[data-home-toggle]").click();
@@ -102,6 +133,7 @@ test("configuración publica y desactiva mensajes con PNG transparente sin inter
   page,
   browserName,
 }) => {
+  await dismissPrizePromo(page);
   await page.goto("/es/admin/login");
   await page.locator("[name=username]").fill(process.env.BERONT_E2E_USERNAME!);
   await page.locator("[name=password]").fill(process.env.BERONT_E2E_PASSWORD!);

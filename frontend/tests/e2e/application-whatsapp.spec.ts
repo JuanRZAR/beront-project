@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { dismissPrizePromo } from "./promo";
+
+test.beforeEach(async ({ page }) => {
+  await dismissPrizePromo(page);
+});
 
 test.skip(
   process.env.BERONT_E2E_WHATSAPP_ONLY !== "true",
@@ -9,7 +14,11 @@ test("el catálogo permite agregar, ajustar y quitar productos y preparar WhatsA
   page,
 }) => {
   await page.goto("/es/catalog/decants");
-  await expect(page.locator(".primary-nav a")).toHaveCount(3);
+  await expect(page.locator(".primary-nav a")).toHaveCount(4);
+  await expect(page.locator(".primary-nav a").last()).toHaveAttribute(
+    "href",
+    "/es/prize-wheel",
+  );
   await expect(page.locator(".stock-badge")).toHaveCount(0);
   await expect(page.locator('.site-header a[href$="/orders"]')).toHaveCount(0);
   await page.locator(".studio-card").filter({ hasText: "Perfume E2E" }).click();
@@ -76,9 +85,11 @@ test("el catálogo permite agregar, ajustar y quitar productos y preparar WhatsA
   const message = page.locator("#decant-minimum-message");
   await expect(message).toBeVisible();
   await expect(message).toBeFocused();
-  await expect(message).toContainText("add $2.50 more in decants");
   await expect(message).toContainText(
-    "shipping is not included and does not count toward it",
+    "Add $2.50 more in decants to reach the $15.00 minimum",
+  );
+  await expect(message).toContainText(
+    "Shipping does not count toward the minimum",
   );
   expect(destination).toBe("");
   await expect(page).toHaveURL(/\/en\/$/);
@@ -357,7 +368,7 @@ test.describe("pedido mínimo de decants", () => {
     );
     await page.locator("#continue-whatsapp").click();
     await expect(page.locator("#decant-minimum-message")).toContainText(
-      "El pedido mínimo no se ajusta",
+      "Agrega $2.50 más en decants para llegar al mínimo de $15.00.",
     );
     await expect(page).toHaveURL(/perfume-e2e/);
     await page

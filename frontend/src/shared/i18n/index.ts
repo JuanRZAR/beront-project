@@ -2,6 +2,7 @@ import es from "./es";
 import en from "./en";
 import commerce from "./commerce";
 import home from "./home";
+import prizes from "./prizes";
 import type { OptionRow } from "../http/contracts";
 
 export type Locale = "es" | "en";
@@ -115,6 +116,9 @@ const extra: Record<Locale, Record<string, string>> = {
     carousel: "Carrusel",
     slideOf: "{n} de {total}",
     chooseOne: "Elegir perfume",
+    filtersActive: "{n} filtros activos",
+    bottlesList: "Perfumes completos disponibles",
+    bottleChooseSize: "Elige la presentación",
   },
   en: {
     menu: "Menu",
@@ -219,11 +223,15 @@ const extra: Record<Locale, Record<string, string>> = {
     carousel: "Carousel",
     slideOf: "{n} of {total}",
     chooseOne: "Choose a fragrance",
+    filtersActive: "{n} active filters",
+    bottlesList: "Available full bottles",
+    bottleChooseSize: "Choose the size",
   },
 };
 export function translate(locale: Locale) {
   return (key: string) =>
     home[locale][key] ??
+    prizes[locale][key] ??
     commerce[locale][key] ??
     extra[locale][key] ??
     dictionaries[locale][key] ??

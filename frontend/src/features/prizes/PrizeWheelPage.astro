@@ -1,0 +1,322 @@
+---
+import Layout from "../../shared/layouts/SiteLayout.astro";
+import Icon from "../../shared/components/Icon.astro";
+import Notice from "../../shared/components/Notice.astro";
+import { serverGet } from "../../shared/http/server";
+import { errorMessage } from "../../shared/http/errors";
+import { translate, type Locale } from "../../shared/i18n";
+import type { Perfume } from "./reel";
+import "../../shared/styles/prizes.css";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = translate(locale);
+let showcase: Perfume[] = [];
+let error = "";
+try {
+  showcase = (await serverGet<Perfume[]>("/api/v1/prize-wheel/showcase")).data;
+} catch (cause) {
+  error = errorMessage(cause, locale);
+  Astro.response.status = 503;
+}
+const validImage = (url: string) => /^\/media\/[a-f0-9]{32}\.webp$/.test(url);
+const perfumes = showcase.filter((perfume) => validImage(perfume.image_url));
+const labels = {
+  arabic: t("familyArabic"),
+  designer: t("familyDesigner"),
+  niche: t("familyNiche"),
+  male: t("audienceMale"),
+  female: t("audienceFemale"),
+  unisex: t("audienceUnisex"),
+};
+const messages = Object.fromEntries(
+  [
+    "prizeValidate",
+    "prizeChecking",
+    "prizeFree",
+    "prizeEmpty",
+    "prizeFormat",
+    "prizeMissing",
+    "prizeExpired",
+    "prizeAttempts",
+    "prizeUnavailable",
+    "prizeTaken",
+    "prizeFailed",
+    "prizeAnnounceValid",
+    "prizeAnnounceWon",
+    "prizeAnnounceUsed",
+    "prizeSpinning",
+    "prizeSpunOn",
+    "prizeClaimedOn",
+    "prizePause",
+    "prizeResume",
+  ].map((key) => [key, t(key)]),
+);
+---
+
+<Layout title={t("prizeWheel")} locale={locale} kind="prize-wheel">
+  <main
+    id="main"
+    class="prize"
+    data-prize
+    data-locale={locale}
+    data-showcase={JSON.stringify(perfumes)}
+    data-labels={JSON.stringify(labels)}
+    data-messages={JSON.stringify(messages)}
+  >
+    <div class="wrap prize-inner">
+      <header class="prize-head">
+        <p class="prize-eyebrow">{t("prizeEyebrow")}</p>
+        <h1>
+          {t("prizeTitle")} <em>{t("prizeTitleEmphasis")}</em>
+        </h1>
+        <p class="prize-lead">{t("prizeLead")}</p>
+      </header>
+      {error && <Notice locale={locale} message={error} />}
+      <div class="prize-app">
+        <section class="prize-stage" aria-label={t("prizeReelLabel")}>
+          <div class="reel is-idle" data-reel>
+            <div class="reel-window" aria-hidden="true">
+              <ol class="reel-track" data-reel-track></ol>
+            </div>
+            <span class="reel-marker" aria-hidden="true"></span>
+          </div>
+          <div class="reel-foot">
+            <p class="reel-caption">{t("prizeReelCaption")}</p>
+            <button
+              type="button"
+              class="text-button reel-drift"
+              data-reel-drift
+              hidden
+            >
+              <span class="reel-drift-icon" data-icon-pause>
+                <Icon name="pause" />
+              </span>
+              <span class="reel-drift-icon" data-icon-play hidden>
+                <Icon name="play" />
+              </span>
+              <span data-drift-label>{t("prizePause")}</span>
+            </button>
+          </div>
+        </section>
+
+        <section
+          class="prize-panel"
+          aria-label={t("prizeCodeTitle")}
+          data-panel
+        >
+          <p class="sr-only" role="status" data-announce></p>
+          <div class="prize-step" data-step="code">
+            <h2>{t("prizeCodeTitle")}</h2>
+            <form class="prize-form" method="post" data-code-form novalidate>
+              <label class="prize-field" for="prize-code">
+                <span>{t("prizeCodeLabel")}</span>
+                <input
+                  id="prize-code"
+                  name="code"
+                  type="text"
+                  inputmode="text"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  maxlength="20"
+                  placeholder="RUL-XXXX-XXXX"
+                  aria-describedby="prize-code-hint prize-code-error"
+                  required
+                />
+              </label>
+              <p id="prize-code-hint" class="prize-hint">
+                {t("prizeCodeHint")}
+              </p>
+              <p
+                id="prize-code-error"
+                class="prize-error"
+                role="alert"
+                tabindex="-1"
+                hidden
+              ></p>
+              <button type="submit" class="button champagne full" data-validate>
+                <Icon name="ticket" />
+                <span data-validate-label>{t("prizeValidate")}</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="prize-step" data-step="ready" hidden>
+            <p class="prize-ok">
+              <Icon name="check" />
+              <span>{t("prizeValid")}</span>
+            </p>
+            <dl class="prize-facts">
+              <div>
+                <dt>{t("prizeCode")}</dt>
+                <dd class="prize-code" data-ready-code></dd>
+              </div>
+              <div>
+                <dt>{t("prizePrize")}</dt>
+                <dd>{t("prizeFree")}</dd>
+              </div>
+              <div>
+                <dt>{t("prizeExpires")}</dt>
+                <dd data-ready-expires></dd>
+              </div>
+            </dl>
+            <button
+              type="button"
+              class="button champagne full prize-spin"
+              data-spin
+            >
+              <Icon name="wheel" />
+              <span>{t("prizeSpin")}</span>
+            </button>
+            <p class="prize-hint">{t("prizeOnce")}</p>
+            <button type="button" class="text-button prize-reset" data-reset>
+              {t("prizeOther")}
+            </button>
+          </div>
+
+          <div class="prize-step" data-step="spinning" hidden>
+            <p class="prize-spinning" tabindex="-1" data-spinning>
+              {t("prizeSpinning")}
+            </p>
+          </div>
+
+          <div class="prize-step" data-step="result" hidden>
+            <h2 class="prize-result-title" tabindex="-1" data-result-title>
+              {t("prizeYours")}
+            </h2>
+            <p class="prize-used" data-used-note hidden>
+              {t("prizeUsed")}
+            </p>
+            <article class="prize-card">
+              <div class="prize-photo">
+                <img data-result-photo alt="" width="300" height="440" />
+              </div>
+              <div class="prize-card-text">
+                <span class="prize-family" data-result-family></span>
+                <p class="prize-brand" data-result-brand></p>
+                <h3 data-result-name></h3>
+                <p class="prize-size">{t("prizeFree")}</p>
+              </div>
+            </article>
+            <p class="prize-meta" data-result-meta></p>
+            <div class="prize-claim" data-claim-box>
+              <h3>{t("prizeClaimTitle")}</h3>
+              <p>{t("prizeClaimText")}</p>
+              <a
+                class="button champagne full"
+                data-claim
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Icon name="whatsapp" />
+                <span>{t("prizeClaim")}</span>
+              </a>
+              <p class="prize-hint" data-claim-missing hidden>
+                {t("prizeWhatsappMissing")}
+              </p>
+            </div>
+            <p class="prize-claimed" data-claimed hidden>
+              <Icon name="check" />
+              <span data-claimed-text></span>
+            </p>
+            <div class="prize-links">
+              <a class="text-button" data-result-link href="#">
+                {t("prizeSeePerfume")}
+              </a>
+              <button type="button" class="text-button" data-reset>
+                {t("prizeOther")}
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="prize-how" aria-labelledby="prize-how-title">
+        <h2 id="prize-how-title">{t("prizeHow")}</h2>
+        <ol class="prize-steps">
+          <li>
+            <Icon name="ticket" />
+            <h3>{t("prizeStep1")}</h3>
+            <p>{t("prizeStep1Text")}</p>
+          </li>
+          <li>
+            <Icon name="wheel" />
+            <h3>{t("prizeStep2")}</h3>
+            <p>{t("prizeStep2Text")}</p>
+          </li>
+          <li>
+            <Icon name="whatsapp" />
+            <h3>{t("prizeStep3")}</h3>
+            <p>{t("prizeStep3Text")}</p>
+          </li>
+        </ol>
+      </section>
+    </div>
+    <dialog
+      class="prize-reveal"
+      data-reveal
+      aria-labelledby="prize-reveal-eyebrow prize-reveal-title"
+    >
+      <div class="prize-reveal-inner">
+        <button
+          type="button"
+          class="icon-button prize-reveal-close"
+          data-reveal-close
+          aria-label={t("prizeClose")}
+        >
+          <Icon name="close" />
+        </button>
+        <p class="prize-reveal-eyebrow" id="prize-reveal-eyebrow">
+          {t("prizeWon")}
+        </p>
+        <div class="prize-reveal-photo">
+          <img data-reveal-photo alt="" width="300" height="440" />
+        </div>
+        <div class="prize-reveal-text">
+          <p class="prize-brand" data-reveal-brand></p>
+          <h2 id="prize-reveal-title" tabindex="-1" data-reveal-name></h2>
+          <p class="prize-size">{t("prizeFree")}</p>
+          <dl class="prize-reveal-facts">
+            <div>
+              <dt>{t("prizeFamily")}</dt>
+              <dd data-reveal-family></dd>
+            </div>
+            <div>
+              <dt>{t("prizeFor")}</dt>
+              <dd data-reveal-audience></dd>
+            </div>
+          </dl>
+          <p
+            class="prize-reveal-description"
+            data-reveal-description
+            hidden
+          ></p>
+          <p class="prize-hint" data-reveal-code></p>
+          <a
+            class="button champagne full"
+            data-claim
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icon name="whatsapp" />
+            <span>{t("prizeClaim")}</span>
+          </a>
+          <p class="prize-hint" data-claim-missing hidden>
+            {t("prizeWhatsappMissing")}
+          </p>
+          <a class="text-button" data-reveal-link href="#">
+            {t("prizeSeePerfume")}
+          </a>
+        </div>
+      </div>
+    </dialog>
+  </main>
+</Layout>
+<script>
+  import "./wheel";
+</script>

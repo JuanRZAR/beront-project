@@ -172,3 +172,37 @@ test("el proxy envía la dirección del cliente y descarta la que envía el nave
     fetch.mockRestore();
   }
 });
+
+test("la ruleta de premios pasa por el proxy con el destino fijo", async () => {
+  const fetch = spyOn(globalThis, "fetch").mockRejectedValue(
+    new Error("Unexpected fetch"),
+  );
+  try {
+    for (const [path, method] of [
+      ["v1/prize-wheel/showcase", "GET"],
+      ["v1/prize-wheel/check", "POST"],
+      ["v1/prize-wheel/spin", "POST"],
+      ["v1/admin/prize-wheel/codes", "POST"],
+    ] as const) {
+      fetch.mockResolvedValueOnce(Response.json({ data: {} }));
+      const response = await proxy(
+        new Request("http://localhost/api/" + path, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: method === "POST" ? "{}" : undefined,
+        }),
+        path,
+      );
+      expect(response.status).toBe(200);
+      const call = fetch.mock.calls.at(-1);
+      expect(new URL(String(call?.[0])).pathname).toBe("/api/" + path);
+    }
+    const outside = await proxy(
+      new Request("http://localhost/api/v1/prize-wheels"),
+      "v1/prize-wheels",
+    );
+    expect(outside.status).toBe(404);
+  } finally {
+    fetch.mockRestore();
+  }
+});

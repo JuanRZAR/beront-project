@@ -1,4 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import { dismissPrizePromo } from "./promo";
+
+test.beforeEach(async ({ page }) => {
+  await dismissPrizePromo(page);
+});
 
 test.setTimeout(90000);
 let prefix = "";

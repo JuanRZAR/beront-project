@@ -1,0 +1,8 @@
+---
+import AdminPrizeWheel from "../../../features/prizes/AdminPrizeWheel.astro";
+import { isLocale } from "../../../shared/i18n";
+const locale = Astro.params.locale;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+---
+
+<AdminPrizeWheel locale={locale} />

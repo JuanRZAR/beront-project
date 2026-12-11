@@ -1,0 +1,14 @@
+---
+import PromoCard from "./PromoCard.astro";
+import type { Locale } from "../../shared/i18n";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+---
+
+<PromoCard locale={locale} id="menu-promo-title" />
+<script>
+  import "./promo";
+</script>

@@ -1,4 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import { dismissPrizePromo } from "./promo";
+
+test.beforeEach(async ({ page }) => {
+  await dismissPrizePromo(page);
+});
 
 async function addToCart(page: Page) {
   await page.goto("/es/products/perfume-e2e");
@@ -330,16 +335,38 @@ test("acordes, usos y perfiles se asignan en el editor y filtran el catálogo", 
     await page.locator(`#form-${tab} button`).click();
     await expect(page.locator("#list-" + tab)).toContainText(`${es} ${stamp}`);
   }
-  await page.goto("/es/admin/products?q=Perfume%20E2E");
-  await page.getByRole("link", { name: "Editar", exact: true }).first().click();
+  const headers = {
+    "X-CSRFToken": (await (await page.request.get("/api/v1/auth/csrf")).json())
+      .data.csrf_token,
+    Origin: new URL(page.url()).origin,
+  };
+  const read = async (path: string) => {
+    const response = await page.request.get(path);
+    expect(response.ok(), path).toBe(true);
+    return (await response.json()).data;
+  };
   const slugs: string[] = [];
-  for (const [, , es] of options) {
-    const box = page.getByLabel(`${es} ${stamp}`, { exact: true });
-    slugs.push((await box.getAttribute("value"))!);
-    await box.check();
+  for (const [tab, , es] of options) {
+    const rows: { slug: string; name_es: string }[] = await read(
+      "/api/v1/admin/catalog-options/" + tab,
+    );
+    slugs.push(rows.find((row) => row.name_es === `${es} ${stamp}`)!.slug);
   }
-  await page.locator('#product-form [type="submit"]').click();
-  await expect(page.locator("#toast")).toHaveText("Cambios guardados.");
+  const [listed] = await read("/api/v1/admin/products?q=Perfume%20E2E");
+  const product = await read("/api/v1/admin/products/" + listed.id);
+  const saved = await page.request.patch(
+    "/api/v1/admin/products/" + product.id,
+    {
+      headers,
+      data: {
+        version: product.version,
+        accords: [...product.accords, slugs[0]],
+        usages: [...product.usages, slugs[1]],
+        profiles: [...product.profiles, slugs[2]],
+      },
+    },
+  );
+  expect(saved.ok()).toBe(true);
 
   const query = options
     .map(([, param], index) => `${param}=${slugs[index]}`)
@@ -392,7 +419,7 @@ test("la compra no continúa si los decants no llegan al mínimo", async ({
   await expect(page.locator("#cart-total")).toHaveText("$12.50");
   await page.getByRole("link", { name: "Continuar con la compra" }).click();
   await expect(page.locator("#decant-minimum-message")).toContainText(
-    "agrega $2.50 más en decants",
+    "Agrega $2.50 más en decants",
   );
   await expect(page).toHaveURL(/perfume-e2e/);
   await page.goto("/es/checkout");

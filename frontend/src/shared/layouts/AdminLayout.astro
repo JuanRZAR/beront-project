@@ -7,7 +7,7 @@ import { translate, type Locale } from "../i18n";
 interface Props {
   locale: Locale;
   title: string;
-  active: "catalog" | "inventory" | "settings" | "media" | "orders";
+  active: "inventory" | "settings" | "media" | "orders" | "prizeWheel";
   theme?: "dark";
 }
 const { locale, title, active, theme } = Astro.props,
@@ -47,15 +47,6 @@ const language = (value: string) =>
           <p>{t("administration")}</p>
         </div>
         <nav aria-label={t("administration")}>
-          {user?.permissions.includes("catalog:read_private") && (
-            <a
-              href={`/${locale}/admin/products`}
-              aria-current={active === "catalog" ? "page" : undefined}
-            >
-              <Icon name="grid" />
-              {t("products")}
-            </a>
-          )}
           {user?.permissions.includes("inventory:read") && (
             <a
               href={`/${locale}/admin/inventory`}
@@ -72,6 +63,15 @@ const language = (value: string) =>
             >
               <Icon name="receipt" />
               {t("orders")}
+            </a>
+          )}
+          {user?.permissions.includes("prizes:manage") && (
+            <a
+              href={`/${locale}/admin/prize-wheel`}
+              aria-current={active === "prizeWheel" ? "page" : undefined}
+            >
+              <Icon name="wheel" />
+              {t("prizeWheelShort")}
             </a>
           )}
           {user?.permissions.includes("catalog:write") && (

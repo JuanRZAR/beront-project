@@ -1,4 +1,51 @@
-import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { basename } from "node:path";
+import { test, expect, type Page } from "@playwright/test";
+import { dismissPrizePromo } from "./promo";
+
+test.beforeEach(async ({ page }) => {
+  await dismissPrizePromo(page);
+});
+
+interface Versioned {
+  id: string;
+  version: number;
+}
+async function adminApi(page: Page) {
+  const origin = new URL(page.url()).origin;
+  const csrf = await page.request.get("/api/v1/auth/csrf");
+  const headers = {
+    "X-CSRFToken": (await csrf.json()).data.csrf_token,
+    Origin: origin,
+  };
+  return {
+    async call(method: string, path: string, data?: object) {
+      const response = await page.request.fetch(path, {
+        method,
+        headers,
+        data,
+      });
+      expect(response.ok(), method + " " + path).toBe(true);
+      return (await response.json()).data;
+    },
+    async upload(path: string, fields: Record<string, string>) {
+      const file = process.env.BERONT_E2E_IMAGE!;
+      const response = await page.request.post(path, {
+        headers,
+        multipart: {
+          ...fields,
+          file: {
+            name: basename(file),
+            mimeType: "image/png",
+            buffer: readFileSync(file),
+          },
+        },
+      });
+      expect(response.ok(), "POST " + path).toBe(true);
+      return (await response.json()).data;
+    },
+  };
+}
 
 test("gestión real, inventario, imágenes y carrito sin reservar", async ({
   page,
@@ -6,7 +53,7 @@ test("gestión real, inventario, imágenes y carrito sin reservar", async ({
 }) => {
   test.setTimeout(90000);
   const name = "Perfume de prueba " + browserName + " " + Date.now();
-  await page.goto("/es/admin/products");
+  await page.goto("/es/admin/inventory");
   await expect(page).toHaveURL(/\/es\/admin\/login/);
   await page
     .locator('[name="username"]')
@@ -15,63 +62,48 @@ test("gestión real, inventario, imágenes y carrito sin reservar", async ({
     .locator('[name="password"]')
     .fill(process.env.BERONT_E2E_PASSWORD ?? "");
   await page.getByRole("button", { name: "Ingresar", exact: true }).click();
-  await expect(page).toHaveURL(/\/es\/admin\/products/);
-  await page.getByRole("link", { name: "Nuevo producto", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Agregar casa comercial", exact: true })
-    .click();
-  await page
-    .locator('#brand-form [name="name"]')
-    .fill("Casa de prueba " + browserName + " " + Date.now());
-  await page.locator('#brand-form [type="submit"]').click();
-  await expect(page.locator("#brand-dialog")).not.toBeVisible();
-  await page.locator("#edit-name").fill(name);
-  await page
-    .locator('[name="description_es"]')
-    .fill("Texto <script>window.berontInjected=true</script>");
-  await page
-    .locator('[name="description_en"]')
-    .fill("English fragrance description.");
-  await page.locator('#product-form [type="submit"]').click();
-  await expect(page).toHaveURL(/\/admin\/products\/[a-f0-9-]+\?created=1/);
-  const editUrl = new URL(page.url()).pathname;
-  const productId = editUrl.split("/").at(-1)!;
-  const create = page.locator("#variant-create-form");
-  const presentation = async (kind: string, volume: string) =>
-    create
-      .locator('[name="presentation"]')
-      .selectOption(
-        (await create
-          .locator(`option[data-kind="${kind}"][data-volume="${volume}"]`)
-          .getAttribute("value"))!,
-      );
-  await presentation("decant", "7.50");
-  await create.locator('[name="price"]').fill("9.99");
-  await create.locator('[type="submit"]').click();
-  await expect(page.locator(".variant-form[data-variant-id]")).toHaveCount(1);
-  const decantId = await page
-    .locator(".variant-form[data-variant-id]")
-    .first()
-    .getAttribute("data-variant-id");
-  await presentation("full_bottle", "100.00");
-  await create.locator('[name="price"]').fill("100.00");
-  await create.locator('[type="submit"]').click();
-  await expect(page.locator(".variant-form[data-variant-id]")).toHaveCount(2);
-  const bottleId = await page
-    .locator(".variant-form[data-variant-id]")
-    .last()
-    .getAttribute("data-variant-id");
-  await page.locator('#product-form [name="published"]').check();
-  await page.locator('#product-form [type="submit"]').click();
-  await expect(page.locator("#toast")).toHaveText("Cambios guardados.");
-  await page
-    .locator('#image-upload-form [name="file"]')
-    .setInputFiles(process.env.BERONT_E2E_IMAGE!);
-  await page
-    .locator('#image-upload-form [name="alt_es"]')
-    .fill("Fotografía de pruebas");
-  await page.locator('#image-upload-form [type="submit"]').click();
-  await expect(page.locator(".image-form[data-image-id]")).toHaveCount(1);
+  await expect(page).toHaveURL(/\/es\/admin\/inventory/);
+  const admin = await adminApi(page);
+  const categories: { id: string; active: boolean }[] = await admin.call(
+    "GET",
+    "/api/v1/admin/catalog-options/categories",
+  );
+  const brand: Versioned = await admin.call("POST", "/api/v1/admin/brands", {
+    name: "Casa de prueba " + browserName + " " + Date.now(),
+    category_id: categories.find((category) => category.active)!.id,
+  });
+  const created: Versioned = await admin.call(
+    "POST",
+    "/api/v1/admin/products",
+    {
+      name,
+      brand_id: brand.id,
+      slug: "perfume-prueba-" + browserName + "-" + Date.now(),
+      audience: "unisex",
+      description_es: "Texto <script>window.berontInjected=true</script>",
+      description_en: "English fragrance description.",
+    },
+  );
+  const productId = created.id;
+  const decant: Versioned = await admin.call(
+    "POST",
+    `/api/v1/admin/products/${productId}/variants`,
+    { kind: "decant", volume_ml: "7.50", price: "9.99" },
+  );
+  const bottle: Versioned = await admin.call(
+    "POST",
+    `/api/v1/admin/products/${productId}/variants`,
+    { kind: "full_bottle", volume_ml: "100.00", price: "100.00" },
+  );
+  const bottleId = bottle.id;
+  await admin.upload(`/api/v1/admin/products/${productId}/images`, {
+    alt_es: "Fotografía de pruebas",
+  });
+  const product: Versioned = await admin.call(
+    "PATCH",
+    `/api/v1/admin/products/${productId}`,
+    { version: created.version, published: true },
+  );
   await page.goto("/es/admin/inventory");
   await page.locator("#f-q").fill(name);
   await expect(page.locator(".inv-row")).toHaveCount(1);
@@ -179,8 +211,6 @@ test("gestión real, inventario, imágenes y carrito sin reservar", async ({
     "/es/catalog/decants",
     "/es/catalog/full-bottles",
     "/es/checkout",
-    "/es/admin/products?q=" + encodeURIComponent(name),
-    editUrl,
     "/es/admin/inventory",
     "/es/admin/login",
   ];
@@ -193,25 +223,20 @@ test("gestión real, inventario, imágenes y carrito sin reservar", async ({
         await page.evaluate(() => document.documentElement.scrollWidth),
         route,
       ).toBeLessThanOrEqual(width);
-      if (route.includes("/admin/products?q="))
-        await expect(page.locator(".admin-table tbody tr")).toContainText(name);
     }
   }
   await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.goto(editUrl);
-  const variant = page.locator(
-    '.variant-form[data-variant-id="' + decantId + '"]',
-  );
-  await variant.locator('[name="price"]').fill("11.00");
-  await variant.locator('[type="submit"]').click();
-  await expect(page.locator("#toast")).toHaveText("Cambios guardados.");
+  await admin.call("PATCH", `/api/v1/admin/variants/${decant.id}`, {
+    version: decant.version,
+    price: "11.00",
+  });
   await page.goto(publicUrl);
   await page.locator(".cart-link").click();
   await expect(page.locator("#cart-total")).toHaveText("$111.00");
-  await page.goto(editUrl);
-  await page.locator('#product-form [name="sold_out"]').check();
-  await page.locator('#product-form [type="submit"]').click();
-  await expect(page.locator("#toast")).toHaveText("Cambios guardados.");
+  await admin.call("PATCH", `/api/v1/admin/products/${productId}`, {
+    version: product.version,
+    sold_out: true,
+  });
   await page.goto(publicUrl);
   await page.locator(".cart-link").click();
   await expect(page.locator("#cart-notice")).toContainText("disponibilidad");
@@ -223,16 +248,29 @@ test("gestión real, inventario, imágenes y carrito sin reservar", async ({
   await expect(badge).toHaveText("Agotado");
   const look = await badge.evaluate((node) => {
     const card = node.closest(".studio-card")!;
-    const title = card.querySelector("strong")!.getBoundingClientRect();
+    const box = card.getBoundingClientRect();
     const rect = node.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(card.querySelector("strong")!);
+    const clear = [...range.getClientRects()].every(
+      (line) =>
+        line.bottom <= rect.top ||
+        line.top >= rect.bottom ||
+        line.right <= rect.left ||
+        line.left >= rect.right,
+    );
     return {
       color: getComputedStyle(node).color,
-      below: rect.top >= title.bottom - 1,
+      corner:
+        rect.top - box.top < box.height / 3 &&
+        box.right - rect.right < box.width / 10,
+      clear,
       stripe: getComputedStyle(card).boxShadow,
     };
   });
   expect(look.color).toBe("rgb(255, 138, 128)");
-  expect(look.below).toBe(true);
+  expect(look.corner).toBe(true);
+  expect(look.clear).toBe(true);
   expect(look.stripe).toContain("198, 40, 40");
   await soldCard.click();
   await expect(page.locator("[data-add]")).toHaveAttribute("data-soldout", "");
@@ -246,7 +284,7 @@ test("gestión real, inventario, imágenes y carrito sin reservar", async ({
       () => JSON.parse(localStorage.getItem("beront.cart.v1") ?? "[]").length,
     ),
   ).toBe(2);
-  await page.goto("/es/admin/products");
+  await page.goto("/es/admin/inventory");
   await page.getByRole("button", { name: "Salir", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/login/);
   expect((await page.request.get("/api/v1/admin/inventory")).status()).toBe(
@@ -257,7 +295,9 @@ test("gestión real, inventario, imágenes y carrito sin reservar", async ({
 });
 
 test("rutas protegidas, CSRF y límites del proxy", async ({ request }) => {
-  const redirect = await request.get("/es/admin/products", { maxRedirects: 0 });
+  const redirect = await request.get("/es/admin/inventory", {
+    maxRedirects: 0,
+  });
   expect(redirect.status()).toBe(302);
   expect(redirect.headers()["cache-control"]).toBe("no-store");
   expect(redirect.headers()["x-frame-options"]).toBe("DENY");

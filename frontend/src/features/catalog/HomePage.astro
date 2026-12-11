@@ -13,6 +13,9 @@ import type {
 } from "../../shared/http/contracts";
 import "../../shared/styles/home.css";
 import { isStorefrontLink } from "./storefront";
+import LuckSlide from "../prizes/LuckSlide.astro";
+import PrizePromo from "../prizes/PrizePromo.astro";
+import { mix, type Perfume } from "../prizes/reel";
 
 interface Props {
   locale: Locale;
@@ -27,9 +30,10 @@ const empty: Envelope<Product[]> = {
 };
 let decants = empty,
   bottles = empty,
-  error = "";
+  error = "",
+  showcase: Perfume[] = [];
 try {
-  const [home, d, b, facets] = await Promise.all([
+  const [home, d, b, facets, prizes] = await Promise.all([
     serverGet<FeaturedMessage[]>("/api/v1/home/messages"),
     serverGet<Product[]>(
       `/api/v1/catalog/products?kind=decant&sort=price_asc&page_size=1&locale=${locale}`,
@@ -38,7 +42,11 @@ try {
       `/api/v1/catalog/products?kind=full_bottle&sort=price_asc&page_size=1&locale=${locale}`,
     ),
     serverGet<Facets>("/api/v1/catalog/facets"),
+    serverGet<Perfume[]>("/api/v1/prize-wheel/showcase").catch(() => ({
+      data: [] as Perfume[],
+    })),
   ]);
+  showcase = prizes.data;
   messages = home.data.filter((message) =>
     isStorefrontLink(message.primary_path),
   );
@@ -49,6 +57,20 @@ try {
   error = errorMessage(cause, locale);
   Astro.response.status = 503;
 }
+// La ruleta se muestra primero con su diapositiva propia mientras su mensaje esté activo.
+const prize = messages.find((message) => message.slug === "prize-wheel");
+const luckPhotos = prize
+  ? mix(
+      showcase.filter((perfume) =>
+        /^\/media\/[a-f0-9]{32}\.webp$/.test(perfume.image_url),
+      ),
+      12,
+    )
+  : [];
+const luck = luckPhotos.length > 0;
+if (luck) messages = messages.filter((message) => message !== prize);
+const offset = luck ? 1 : 0;
+const total = messages.length + offset;
 const summary = (result: Envelope<Product[]>) =>
   `${result.meta?.total ?? 0} ${t("perfumes")}${result.data[0]?.price_from ? " · " + t("from").toLocaleLowerCase(locale) + " " + money(result.data[0].price_from) : ""}`;
 const validImage = (url: string) => /^\/media\/[a-f0-9]{32}\.webp$/.test(url);
@@ -76,7 +98,7 @@ const shortcuts = [
       <div class="wrap">
         <Notice locale={locale} message={error} retry />
       </div>
-    ) : messages.length ? (
+    ) : total ? (
       <section
         class="home-hero"
         data-home-carousel
@@ -87,7 +109,15 @@ const shortcuts = [
       >
         <div class="wrap">
           <div class="home-slides" data-home-slides aria-live="off">
-            {messages.map((message, index) => {
+            {luck && (
+              <LuckSlide
+                locale={locale}
+                label={`1 / ${total}`}
+                photos={luckPhotos}
+              />
+            )}
+            {messages.map((message, position) => {
+              const index = position + offset;
               const text = message.content[locale];
               const images = message.images.filter((image) =>
                 validImage(image.url),
@@ -100,7 +130,7 @@ const shortcuts = [
                   inert={index !== 0}
                   aria-hidden={index === 0 ? "false" : "true"}
                   aria-roledescription={t("homeMessage")}
-                  aria-label={`${index + 1} / ${messages.length}`}
+                  aria-label={`${index + 1} / ${total}`}
                 >
                   <div class="home-copy">
                     <p class="home-eyebrow">{text.eyebrow}</p>
@@ -166,7 +196,7 @@ const shortcuts = [
               );
             })}
           </div>
-          {messages.length > 1 && (
+          {total > 1 && (
             <>
               <div class="home-controls">
                 <button
@@ -182,7 +212,7 @@ const shortcuts = [
                   role="group"
                   aria-label={t("homeMessages")}
                 >
-                  {messages.map((_, i) => (
+                  {Array.from({ length: total }, (_, i) => (
                     <button
                       type="button"
                       class="home-dot"
@@ -217,7 +247,7 @@ const shortcuts = [
                   </span>
                 </button>
                 <span class="home-count" data-home-count>
-                  1 / {messages.length}
+                  1 / {total}
                 </span>
               </div>
               <div class="home-progress" aria-hidden="true">
@@ -269,6 +299,7 @@ const shortcuts = [
       </div>
     </section>
   </main>
+  {prize && <PrizePromo locale={locale} />}
 </Layout>
 <script>
   import "./home";

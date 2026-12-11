@@ -6,6 +6,79 @@ La aprobación arquitectónica no aprueba los prototipos visuales.
 Conexión vigente en este equipo: `beront-bd2`, PostgreSQL 18 de Postgres.app en `127.0.0.1:5432`,
 para ejecución y migraciones, según `backend/.env`.
 
+## Módulo de ruleta de premios autorizado el 10 de diciembre de 2026
+
+El propietario aprueba el diseño `design/prototypes/ruleta-r05-dispositivos.html` (registro en
+`docs/DESIGN_APPROVALS.md`) y el módulo nuevo `prizes`. Decisiones del propietario:
+
+- El propietario genera en el panel códigos de un solo uso `RUL-XXXX-XXXX` (alfabeto sin 0, O, 1
+  ni I), con referencia opcional de hasta 80 caracteres (no dependen de pedidos), medida del decant
+  (3, 5 o 10 ml) y fecha de vencimiento. Un código vence al terminar ese día en America/Guayaquil.
+- Probabilidades por familia (`arabic`, `designer`, `niche`) configurables en el panel, Decimal con
+  dos decimales y suma exacta de 100; valores iniciales 80 / 17 / 3. Dentro de una familia todos los
+  perfumes participantes tienen la misma probabilidad. Si una familia no tiene perfumes
+  participantes en la medida del código, su probabilidad se reparte proporcionalmente entre las
+  demás. Una familia al 0 % nunca sale; si todas las familias con perfumes participantes están al
+  0 %, el giro responde `PRIZE_UNAVAILABLE` y el código sigue sin usar (decisión del propietario del
+  11 de diciembre de 2026).
+- Participan los perfumes visibles en la tienda, con foto, sin agotado manual y con la presentación
+  de decant de la medida del código activa y sin agotado. Las existencias no se exigen: el
+  propietario lo decide el 10 de diciembre de 2026 porque no lleva el saldo de ml de los decants
+  (`CART_REQUIRES_STOCK=false`). La familia es la clasificación del perfume (categoría de su marca).
+- El backend sortea con `secrets.SystemRandom` al girar y guarda en el código el premio (perfume,
+  marca, nombre, familia, foto y público), la fecha, las probabilidades y los participantes por
+  familia de ese giro. La tienda nunca decide el resultado.
+- Estados: sin usar, usado (girado), reclamado y vencido (sin usar tras su fecha). «Marcar como
+  reclamado» solo cambia el estado: no descuenta inventario ni consulta existencias, y no crea
+  movimientos ni saldos negativos. La marca de incidencia por falta de existencias se retiró el
+  mismo día por decisión del propietario (migración `7adec113314d`, que elimina `claim_incident`).
+- La tienda no muestra probabilidades ni la medida del decant. El enlace de reclamo usa el número de
+  WhatsApp de Configuración con un mensaje que incluye código, marca y nombre.
+
+Ubicaciones autorizadas:
+
+- `backend/src/beront/modules/prizes/{domain,application,infrastructure,presentation}/`
+- `backend/src/beront/shared/infrastructure/modelos/prizes/tables.py`: `prize_settings`
+  (fila única con probabilidades y versión) y `prize_codes`.
+- `backend/bd/prizes/funciones/<funcion>.sql` y una migración Alembic generada desde los modelos.
+- `frontend/src/features/prizes/`, `frontend/src/shared/i18n/prizes.ts`,
+  `frontend/src/shared/styles/prizes.css`, `frontend/src/pages/[locale]/prize-wheel.astro` y
+  `frontend/src/pages/[locale]/admin/prize-wheel.astro`.
+
+Contratos:
+
+- Públicos (sin sesión y con límite por IP): `GET /api/v1/prize-wheel/showcase?locale=`
+  (perfumes participantes en cualquier medida para la franja, la diapositiva y la ventana de Inicio;
+  60 por minuto), `POST /api/v1/prize-wheel/check` y `POST /api/v1/prize-wheel/spin` con
+  `{code, locale}` (CSRF exento como el seguimiento de pedidos; 10 por minuto y 40 por hora
+  compartidos entre ambos). Respuestas sin la medida ni probabilidades;
+  errores `PRIZE_CODE_NOT_FOUND` (404), `PRIZE_CODE_EXPIRED` (422), `PRIZE_UNAVAILABLE` (409, sin
+  perfumes participantes) y `RATE_LIMITED` (429).
+- Panel (`@require_auth` y permiso nuevo `prizes:manage`): `GET/POST /api/v1/admin/prize-wheel/codes`,
+  `GET /api/v1/admin/prize-wheel/codes/<id>`, `POST /api/v1/admin/prize-wheel/codes/<id>/claim` y
+  `GET/PUT /api/v1/admin/prize-wheel/odds`. Cada cambio se audita.
+- `prizes` usa el catálogo mediante los repositorios de la unidad de trabajo
+  (`uow.catalog.candidates`), sin modelos ORM ajenos ni consulta de existencias. Lee el número de WhatsApp
+  con `CommerceService.whatsapp_number`.
+- Frontend: enlace «Ruleta» en la cabecera (segunda fila entre 768 y 1199 px en toda la tienda),
+  mosaico en el menú principal y enlace en el pie; sección «Ruleta» del panel con el marco oscuro de
+  Inventario (`theme="dark"`) y la ruta `/admin/prize-wheel` protegida por `prizes:manage` en el
+  middleware. El proxy `/api/[...path]` admite `v1/prize-wheel/` y el cliente no pide token CSRF
+  para esas rutas públicas. La franja de la tienda mezcla por igual las tres familias; el premio no
+  depende de esa mezcla.
+
+Promoción (diseños R07 y R09 aprobados el mismo día): la tarjeta `PromoCard` se muestra en una
+ventana cada vez que se carga Inicio (`PrizePromo` en `HomePage`, sin recordarse entre visitas; no se
+abre si ya hay otro diálogo abierto) y al inicio del menú principal de la tienda (`MainMenu` con
+`promo`). Sus fotos se piden a `/api/v1/prize-wheel/showcase` solo al mostrarse (una por familia).
+Mientras el mensaje `prize-wheel` esté activo, Inicio lo muestra primero con su diapositiva propia
+`LuckSlide` («Prueba tu suerte», textos en `shared/i18n/prizes.ts`, frascos de los participantes) y
+también la ventana; los demás mensajes siguen detrás. Estilos en
+`frontend/src/shared/styles/prize-promo.css` y `prize-luck.css`. `/prize-wheel` es un destino válido
+de los mensajes de Inicio (semilla `inicializar-home`).
+
+Sin dependencias nuevas.
+
 ## Perfumes completos según CART_REQUIRES_STOCK, 7 de diciembre de 2026
 
 El propietario decide que la regla de perfumes completos dependa de `CART_REQUIRES_STOCK` y
@@ -17,6 +90,22 @@ entorno local usan `false`; el valor predeterminado del código sigue siendo `tr
 avisa de que una medida no se verá por falta de unidades o reserva cuando vale `true`.
 Checkout, pedidos y validación de pagos mantienen las reglas de inventario en ambos modos.
 Sin cambios de esquema, migraciones ni dependencias.
+
+## Retiro de Productos del panel, 10 de diciembre de 2026
+
+El propietario aprueba retirar Productos porque Inventario ya cubre crear, editar datos,
+presentaciones, precios, fotos, publicación, ocultación, archivo y agotado. Se eliminan las
+páginas `/[locale]/admin/products`, `/new` y `/[id]`, sus componentes (`ProductEditor`,
+`ProductTable`, `editor.ts`, `options.ts`), sus estilos y el enlace del menú del panel.
+`/[locale]/admin` y el inicio de sesión llevan a Inventario. Los endpoints
+`/api/v1/admin/products`, variantes e imágenes se conservan como contrato del módulo de
+catálogo y los usan las pruebas. Sin cambios de backend, esquema, migraciones ni dependencias.
+
+## Filtros R01 y lista de Perfumes completos, 10 de diciembre de 2026
+
+Decants y Perfumes completos comparten el botón «Filtros» de `StudioFilters`
+(`filterPanel.ts`). Perfumes completos añade bajo el carrusel la lista de tarjetas y el detalle
+de Decants (`bottleList.ts`, que reutiliza `inline.ts`). Sin cambios de backend ni contratos.
 
 ## Inventario como ficha única R05-A, 1 de diciembre de 2026
 
@@ -721,7 +810,6 @@ Búsqueda PostgreSQL parametrizada y paginada; ampliar solo tras mediciones y ap
     ├── src/pages/[locale]/catalog/decants.astro, full-bottles.astro
     ├── src/pages/[locale]/products/[slug].astro
     ├── src/pages/[locale]/admin/login.astro, index.astro, inventory.astro
-    ├── src/pages/[locale]/admin/products/index.astro, new.astro, [id].astro
     ├── src/features/{catalog,cart,identity,admin}/
     ├── src/shared/{components,layouts,http,i18n,styles}/
     └── tests/{unit,e2e}/

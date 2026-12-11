@@ -1,0 +1,388 @@
+---
+import Layout from "../../shared/layouts/AdminLayout.astro";
+import Icon from "../../shared/components/Icon.astro";
+import { translate, type Locale } from "../../shared/i18n";
+import "../../shared/styles/admin-inventory.css";
+import "../../shared/styles/prizes.css";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = translate(locale);
+const sizes = ["3", "5", "10"];
+const keys = [
+  "prizeUnused",
+  "prizeUsedStatus",
+  "prizeClaimed",
+  "prizeExpiredStatus",
+  "prizeStatsUnused",
+  "prizeStatsUsed",
+  "prizeStatsClaimed",
+  "prizeStatsExpired",
+  "prizeCodeCount",
+  "prizeCodeOne",
+  "prizeNoCodes",
+  "prizeNoReference",
+  "prizeSizeValue",
+  "prizeExpiresValue",
+  "prizeExpiredValue",
+  "prizeNotSpun",
+  "prizeReference",
+  "prizeSize",
+  "prizeCreated",
+  "prizeExpires",
+  "prizeReward",
+  "prizeRewardNone",
+  "prizeRewardExpired",
+  "prizeSpunAt",
+  "prizeOddsAt",
+  "prizeParticipants",
+  "prizeHistory",
+  "prizeHistoryCreated",
+  "prizeHistorySpun",
+  "prizeHistoryClaimed",
+  "prizeHistoryExpired",
+  "prizeMarkClaimed",
+  "prizeClaimConfirm",
+  "prizeClaimStock",
+  "prizeClaimedToast",
+  "prizeGeneratedToast",
+  "prizeDateError",
+  "prizeCopyCode",
+  "prizeCopyMessage",
+  "prizeCopied",
+  "prizeCopiedMessage",
+  "prizeMessage",
+  "prizeOddsSaved",
+  "prizeOddsTotal",
+  "prizeOddsField",
+  "prizeOddsZero",
+  "prizeOddsPerPerfume",
+  "prizeOddsNone",
+  "prizePerfumes",
+  "familyArabic",
+  "familyDesigner",
+  "familyNiche",
+  "requestFailed",
+  "conflict",
+  "validation",
+];
+const messages = Object.fromEntries(keys.map((key) => [key, t(key)]));
+---
+
+<Layout
+  title={t("prizeWheel")}
+  locale={locale}
+  active="prizeWheel"
+  theme="dark"
+>
+  <div class="page-heading">
+    <div>
+      <h1>{t("prizeWheel")}</h1>
+      <p>{t("prizeAdminIntro")}</p>
+    </div>
+  </div>
+  <div
+    class="pw"
+    data-prize-admin
+    data-locale={locale}
+    data-messages={JSON.stringify(messages)}
+  >
+    <div
+      class="commerce-tabs pw-tabs"
+      role="tablist"
+      aria-label={t("prizeWheel")}
+    >
+      <button
+        type="button"
+        role="tab"
+        id="pw-tab-codes"
+        aria-controls="pw-codes"
+        aria-selected="true"
+        data-tab="codes"
+      >
+        <Icon name="ticket" />
+        {t("prizeTabCodes")}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="pw-tab-odds"
+        aria-controls="pw-odds"
+        aria-selected="false"
+        tabindex="-1"
+        data-tab="odds"
+      >
+        <Icon name="wheel" />
+        {t("prizeTabOdds")}
+      </button>
+    </div>
+
+    <section
+      id="pw-codes"
+      role="tabpanel"
+      aria-labelledby="pw-tab-codes"
+      class="pw-panel"
+      data-panel="codes"
+    >
+      <ul class="pw-stats" data-stats></ul>
+      <p class="notice" role="alert" tabindex="-1" data-load-error hidden></p>
+
+      <section
+        class="commerce-config-panel pw-generate"
+        aria-labelledby="pw-generate-title"
+      >
+        <h2 id="pw-generate-title">{t("prizeGenerate")}</h2>
+        <form class="pw-generate-form" data-generate-form novalidate>
+          <label class="commerce-field pw-order">
+            <span>{t("prizeReference")}</span>
+            <input
+              name="note"
+              type="text"
+              maxlength="80"
+              autocomplete="off"
+              aria-describedby="pw-note-hint"
+              data-note-input
+            />
+            <small id="pw-note-hint">{t("prizeReferenceHint")}</small>
+          </label>
+          <fieldset class="pw-sizes">
+            <legend>{t("prizeSize")}</legend>
+            <div class="pw-size-options">
+              {sizes.map((value) => (
+                <label>
+                  <input
+                    type="radio"
+                    name="size"
+                    value={value}
+                    checked={value === "5"}
+                  />
+                  <span>{value} ml</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label class="commerce-field pw-expires">
+            <span>{t("prizeExpiresOn")}</span>
+            <input
+              type="date"
+              name="expires"
+              required
+              aria-describedby="pw-expires-hint"
+              data-expires
+            />
+            <small id="pw-expires-hint">{t("prizeExpiresHint")}</small>
+          </label>
+          <button class="commerce-button pw-generate-button" type="submit">
+            <Icon name="plus" />
+            {t("prizeGenerate")}
+          </button>
+          <p
+            class="notice pw-form-error"
+            role="alert"
+            tabindex="-1"
+            data-generate-error
+            hidden
+          ></p>
+        </form>
+        <div class="pw-new" data-new-code tabindex="-1" hidden>
+          <p class="pw-new-label">{t("prizeGenerated")}</p>
+          <p class="pw-new-code" data-new-code-value></p>
+          <p class="pw-new-meta" data-new-code-meta></p>
+          <div class="pw-new-actions">
+            <button
+              type="button"
+              class="commerce-button secondary"
+              data-copy="code"
+            >
+              <Icon name="copy" />
+              {t("prizeCopyCode")}
+            </button>
+            <button
+              type="button"
+              class="commerce-button secondary"
+              data-copy="message"
+            >
+              <Icon name="whatsapp" />
+              {t("prizeCopyMessage")}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="pw-browser">
+        <section
+          class="commerce-config-panel pw-list-panel"
+          aria-labelledby="pw-list-title"
+        >
+          <h2 id="pw-list-title">{t("prizeCodes")}</h2>
+          <div class="pw-filters">
+            <label class="commerce-field">
+              <span>{t("prizeSearch")}</span>
+              <input
+                type="search"
+                maxlength="60"
+                placeholder={t("prizeSearchHint")}
+                data-search
+              />
+            </label>
+            <label class="commerce-field">
+              <span>{t("prizeStatus")}</span>
+              <select data-filter>
+                <option value="">{t("prizeAll")}</option>
+                <option value="unused">{t("prizeUnused")}</option>
+                <option value="used">{t("prizeUsedStatus")}</option>
+                <option value="claimed">{t("prizeClaimed")}</option>
+                <option value="expired">{t("prizeExpiredStatus")}</option>
+              </select>
+            </label>
+          </div>
+          <p class="commerce-note" role="status" data-count></p>
+          <ul class="pw-list" data-list></ul>
+          <nav class="media-pager" aria-label={t("page")} data-pager hidden>
+            <button
+              class="commerce-button secondary pw-small"
+              type="button"
+              data-page="-1"
+            >
+              {t("previous")}
+            </button>
+            <span data-page-label></span>
+            <button
+              class="commerce-button secondary pw-small"
+              type="button"
+              data-page="1"
+            >
+              {t("next")}
+            </button>
+          </nav>
+        </section>
+        <section
+          class="commerce-config-panel pw-detail"
+          aria-labelledby="pw-detail-title"
+          data-detail
+        >
+          <h2 id="pw-detail-title" tabindex="-1" data-detail-title>
+            {t("prizeCodes")}
+          </h2>
+          <p class="commerce-note" data-detail-empty>
+            {t("prizeSelect")}
+          </p>
+          <div data-detail-body hidden></div>
+        </section>
+      </div>
+    </section>
+
+    <section
+      id="pw-odds"
+      role="tabpanel"
+      aria-labelledby="pw-tab-odds"
+      class="pw-panel"
+      data-panel="odds"
+      hidden
+    >
+      <div class="pw-odds-grid">
+        <section class="commerce-config-panel" aria-labelledby="pw-odds-title">
+          <h2 id="pw-odds-title">{t("prizeOddsTitle")}</h2>
+          <p class="commerce-note">{t("prizeOddsIntro")}</p>
+          <form class="pw-odds-form" data-odds-form novalidate>
+            <fieldset class="pw-sizes">
+              <legend>{t("prizeOddsFor")}</legend>
+              <div class="pw-size-options">
+                {sizes.map((value) => (
+                  <label>
+                    <input
+                      type="radio"
+                      name="poolSize"
+                      value={value}
+                      checked={value === "5"}
+                    />
+                    <span>{value} ml</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div class="pw-odds-rows" data-odds-rows></div>
+            <div class="pw-sum" data-sum>
+              <span>{t("prizeOddsSum")}</span>
+              <strong data-sum-value></strong>
+            </div>
+            <p
+              class="notice"
+              role="alert"
+              tabindex="-1"
+              data-odds-error
+              hidden
+            ></p>
+            <button class="commerce-button full" type="submit">
+              <Icon name="check" />
+              {t("prizeOddsSave")}
+            </button>
+            <p class="form-status" role="status" data-odds-status></p>
+            <p class="commerce-note">{t("prizeOddsNote")}</p>
+          </form>
+        </section>
+        <section
+          class="commerce-config-panel pw-preview"
+          aria-labelledby="pw-preview-title"
+        >
+          <h2 id="pw-preview-title">{t("prizePreview")}</h2>
+          <div class="odds-bar" data-odds-bar aria-hidden="true"></div>
+          <ul class="wheel-legend" data-wheel-legend></ul>
+          <p class="commerce-note pw-sample-note">{t("prizeSampleNote")}</p>
+          <div class="reel reel-sample" aria-hidden="true">
+            <div class="reel-window">
+              <ol class="reel-track" data-reel-track></ol>
+            </div>
+            <span class="reel-marker"></span>
+          </div>
+          <button
+            type="button"
+            class="commerce-button secondary pw-small pw-resample"
+            data-resample
+          >
+            {t("prizeSample")}
+          </button>
+        </section>
+      </div>
+    </section>
+
+    <dialog
+      class="dialog pw-dialog"
+      data-claim-dialog
+      aria-labelledby="pw-claim-title"
+    >
+      <div class="dialog-heading">
+        <h2 id="pw-claim-title">{t("prizeMarkClaimed")}</h2>
+        <button
+          type="button"
+          class="icon-button"
+          data-dialog-close
+          aria-label={t("prizeClose")}
+        >
+          <Icon name="close" />
+        </button>
+      </div>
+      <p data-claim-text></p>
+      <p class="commerce-note" data-claim-stock></p>
+      <p class="notice" role="alert" tabindex="-1" data-claim-error hidden></p>
+      <div class="pw-dialog-actions">
+        <button
+          type="button"
+          class="commerce-button secondary"
+          data-dialog-close
+        >
+          {t("cancel")}
+        </button>
+        <button type="button" class="commerce-button" data-claim-confirm>
+          <Icon name="check" />
+          {t("prizeMarkClaimed")}
+        </button>
+      </div>
+    </dialog>
+  </div>
+</Layout>
+<script>
+  import "./admin";
+</script>

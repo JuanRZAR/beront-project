@@ -1,12 +1,19 @@
 ---
 import Icon from "./Icon.astro";
+import MenuPromo from "../../features/prizes/MenuPromo.astro";
 import { translate, type Locale } from "../i18n";
 interface Props {
   locale: Locale;
   currentLabel: string;
   catalogOnly?: boolean;
+  promo?: boolean;
 }
-const { locale, currentLabel, catalogOnly = false } = Astro.props;
+const {
+  locale,
+  currentLabel,
+  catalogOnly = false,
+  promo = false,
+} = Astro.props;
 const t = translate(locale);
 const currentPath = Astro.url.pathname.replace(/\/$/, "");
 const languageUrl =
@@ -18,6 +25,7 @@ const shop = [
   { path: `/${locale}/`, label: "home", icon: "home" },
   { path: `/${locale}/catalog/decants`, label: "decants", icon: "decant" },
   { path: `/${locale}/catalog/full-bottles`, label: "bottles", icon: "bottle" },
+  { path: `/${locale}/prize-wheel`, label: "prizeWheel", icon: "wheel" },
   { path: `/${locale}/orders`, label: "myOrder", icon: "receipt" },
   { path: `/${locale}/checkout`, label: "cart", icon: "bag" },
 ] as const;
@@ -42,6 +50,12 @@ const admin = [
     label: "orders",
     icon: "receipt",
     permission: "orders:read",
+  },
+  {
+    path: "prize-wheel",
+    label: "prizeWheel",
+    icon: "wheel",
+    permission: "prizes:manage",
   },
   {
     path: "media",
@@ -87,6 +101,7 @@ const admin = [
         <Icon name="close" />
       </button>
     </div>
+    {promo && <MenuPromo locale={locale} />}
     <nav aria-label={t("mainMenu")}>
       <h3>{t("footerShop")}</h3>
       <div

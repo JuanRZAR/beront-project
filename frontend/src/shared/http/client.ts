@@ -11,7 +11,8 @@ export async function api<T>(
   headers.set("Accept", "application/json");
   if (
     !["GET", "HEAD", "OPTIONS"].includes(method) &&
-    path !== "/api/v1/cart/quote"
+    path !== "/api/v1/cart/quote" &&
+    !path.startsWith("/api/v1/prize-wheel/")
   ) {
     const token = await api<{ csrf_token: string }>("/api/v1/auth/csrf");
     headers.set("X-CSRFToken", token.data.csrf_token);

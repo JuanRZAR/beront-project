@@ -10,6 +10,7 @@ PERMISSIONS = frozenset(
         "orders:read",
         "orders:manage",
         "orders:approve_payment",
+        "prizes:manage",
     }
 )
 

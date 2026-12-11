@@ -1,5 +1,165 @@
 # Aprobaciones de diseño
 
+## Diapositiva «Prueba tu suerte» R09 y cinta de marcas recta — aprobado, 10 de diciembre de 2026
+
+El propietario aprueba la [revisión por dispositivo](../design/prototypes/ruleta-r09-dispositivos.html)
+y pide además que la cinta de marcas bajo el carrusel quede recta:
+
+- Diapositiva propia de la ruleta, siempre primera en el carrusel de Inicio mientras el mensaje
+  `prize-wheel` esté activo: «Ruleta BÉRONT», «Prueba tu *suerte.*», «Un decant gratis con tu compra
+  de más de $50.» y «Girar ahora»; frascos de perfumes participantes que pasan bajo un haz champagne.
+  Sustituye la diapositiva de R08.
+- La ventana de la promoción (R07) se abre cada vez que se carga Inicio y solo en Inicio; ya no se
+  recuerda al cerrarla.
+- Cinta de marcas sin inclinación, horizontal y a todo el ancho.
+
+Huellas aprobadas:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/ruleta-r09-inicio.html` | `2881291d49f5e99e49bbb4ba3529d2b09e1437db8627cce4b59db9d2284f116d` |
+| `design/prototypes/ruleta-r09-inicio-en.html` | `52be85647ea8accbdff1e5d89470e63b4c6484a43ff38fa047b7aae07c09670f` |
+| `design/prototypes/ruleta-r09-dispositivos.html` | `3a7dabaaef209890a2ecacb13b2c7f37c5d7ae55d4c194d0181ed64d8c83073c` |
+| `design/assets/ruleta-r09-slide.css` | `29714580595fe90844d44900d67c577e2f26fcfaa73e138bf09d8e964dde1322` |
+| `design/assets/ruleta-r08-inicio.js` | `8399e62dd780a1d46128218b5fe2133e3293b0db73bd025f5c024bb320d535c1` |
+
+Verificación del prototipo: [690 comprobaciones](../design/reviews/ruleta-r09-checks.json) sin fallos
+en Chromium, Firefox y WebKit. No se probaron dispositivos físicos.
+
+## Promoción de la ruleta R07 (ventana, carrusel y menú) — aprobado, 10 de diciembre de 2026
+
+El propietario aprueba la [revisión por dispositivo](../design/prototypes/ruleta-r07-dispositivos.html),
+que incluye la tarjeta del menú de R06:
+
+- Ventana al entrar a la tienda (todas las páginas salvo la propia ruleta) con la tarjeta de la
+  promoción: tres frascos de perfumes participantes (uno por familia) con el icono de la ruleta,
+  «Promoción», «Gira la ruleta y gana un decant gratis.», la regla de $50, tres pasos con iconos y
+  «Ir a la ruleta» / «Ahora no» / cerrar. Una vez cerrada se recuerda en el navegador y no vuelve; no
+  se abre si ya hay otro aviso abierto.
+- Mensaje `prize-wheel` en el carrusel de Inicio, gestionable en Configuración → Inicio y mensajes,
+  con la rotación diaria de una foto por familia.
+- Tarjeta de la promoción al inicio del menú principal de la tienda.
+
+Huellas aprobadas:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/ruleta-r07-inicio.html` | `b702d0eb201b691d78facce6613a6a2550d00278096315ea7224a7d65d042585` |
+| `design/prototypes/ruleta-r07-inicio-en.html` | `2c5b3b28adb9c25d1cab704a27da9d58d696445a40a0b209f767d5ce425c43ee` |
+| `design/prototypes/ruleta-r07-dispositivos.html` | `9a35433c6f395662802be76d973e164988a45e1cc2d12a5403668b3011b0aef7` |
+| `design/assets/ruleta-r07-tienda.css` | `2508d9d7c3de4942087ef9d93f2d4c41eea50a522991c62d5bef73308cd81b9a` |
+| `design/assets/ruleta-r07-tienda.js` | `498d6387b662ac2177e730db612b89f840b6b960a88cfc504f1f5c3fbd0fc959` |
+| `design/assets/ruleta-r07-promo.css` | `a34c0c4bdb39768cdb3d41d28622a0fcb31cfa9bf191ef870d075ac82d1f3deb` |
+| `design/assets/ruleta-r07-simulacion.js` | `a46acec695e2f3079156e4d7bb4b2f35de6af188679d6399a2d25b3ce5a8532a` |
+| `design/assets/ruleta-r06-menu.css` | `bd29031b8759d24d576fa0646d21fd4120641d503772b655e46389f5b1c95805` |
+
+Verificación del prototipo: [1116 comprobaciones](../design/reviews/ruleta-r07-checks.json) y
+[666 de la tarjeta del menú](../design/reviews/ruleta-r06-checks.json) sin fallos en Chromium, Firefox y
+WebKit. No se probaron dispositivos físicos.
+
+## Ruleta de premios R05 — aprobado e integrado, 10 de diciembre de 2026
+
+El propietario aprueba la [revisión por dispositivo](../design/prototypes/ruleta-r05-dispositivos.html)
+de la ruleta de premios tras cinco revisiones (R01 a R05, registradas en `design/README.md`):
+
+- Tienda (`/es/prize-wheel`, `/en/prize-wheel`): franja horizontal de perfumes reales que en reposo
+  avanza despacio (con «Pausar») y al girar se desplaza unos 6,5 s, frena y se detiene con el premio
+  bajo la marca central. La franja mezcla por igual las tres familias; el premio se sortea con las
+  probabilidades del panel. Todas las tarjetas llevan la franja champagne. Sin probabilidades ni ml
+  visibles para el cliente («decant gratis»). Código RUL-XXXX-XXXX con mensajes de formato,
+  inexistente, vencido y demasiados intentos; un solo giro por código; un código usado muestra el
+  premio guardado. Al terminar, el premio se amplía en pantalla con foto, marca, nombre, familia,
+  público, descripción si existe, código y «Reclamar premio por WhatsApp»; al cerrarla sigue en la
+  página, centrada en el teléfono. «Cómo funciona» en tres pasos.
+- Acceso: enlace «Ruleta» en la cabecera (en dos filas entre 768 y 1199 px), mosaico «Ruleta de
+  premios» en el menú principal y enlace en el pie; sin franja blanca entre la ruleta y el pie.
+- Panel (sección «Ruleta» con el marco oscuro de Inventario R05): resumen por estado; generar código
+  con referencia opcional (sin pedido), medida 3, 5 o 10 ml y vencimiento; copiar código y mensaje
+  para el cliente; lista con búsqueda y estado (sin usar, usado, reclamado, vencido); detalle con
+  referencia, medida, fechas, premio, probabilidades y participantes del giro, historial y «Marcar
+  como reclamado» con confirmación; pestaña Probabilidades por familia (inicio 80 / 17 / 3, suma
+  exacta de 100 %) con barra proporcional y franja de muestra.
+
+Huellas aprobadas:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/assets/ruleta-r01-panel.css` | `cc03f89185a248470fbe543ae8c9d637611faa80093237525eeceb24c600c63e` |
+| `design/assets/ruleta-r01-rueda.js` | `fa6f3f69440c86126ce5db383bff9505a338156617f4e471d9a3916dfeaec371` |
+| `design/assets/ruleta-r01-tienda.css` | `d0389b9aa735f17c2f2d7509507442a71f84060cd23b00f7013283950d84cf63` |
+| `design/assets/ruleta-r01-tienda.js` | `31e3a30547ce7da6b151ec1f1131ae683357a345480d14f73a284d504fb38065` |
+| `design/assets/ruleta-r02-panel.css` | `92078714a1b1b8d08b210646691b16a7e0bee00574afa4d23ecf26b018cb3a56` |
+| `design/assets/ruleta-r03-catalogo.js` | `638c4e05f5d92c52eac6784e8341d9f66b61700dab6fe0cd1a5427b21ae5ae3a` |
+| `design/assets/ruleta-r03-ruleta.css` | `898ece16dafb63151f5277b49f3f4d7cd38011bd449aceac2f2cbbf402339a77` |
+| `design/assets/ruleta-r03-simulacion.js` | `aec21e1d2e520c82639507c08e497af2260fa2d879cceb0320b7b0b7fbd239e8` |
+| `design/assets/ruleta-r04-acceso.js` | `8399a69b9c43535a6ed24ab12735e0ea760466a92c6bdb39c565704697b36461` |
+| `design/assets/ruleta-r04-panel-marco.css` | `279c0f2018fd96ea6a27632bf1bef007d1efcf71acdc92287c277397622e7857` |
+| `design/assets/ruleta-r04-panel.css` | `877f10c78c667ad4f2d2caad649eb86da7e849cf88d0ca709c113c49e2b2235d` |
+| `design/assets/ruleta-r04-ruleta.css` | `d72672e024569ff109498dc034c983f20b478469a772a924da2a50597e2d105b` |
+| `design/assets/ruleta-r05-carrete.js` | `7867ce6f1027c7ba33e507326378f954ef0b2bc95b44f0d6dd671520ad483358` |
+| `design/assets/ruleta-r05-panel.css` | `aee8b5639915aa6e5f84204d74390a564838640043d41b53caf5ffa5e8d247b9` |
+| `design/assets/ruleta-r05-panel.js` | `e744aafaf2fe03a7db44fb2fe3272accfc93d96324df475e5e406c2337d28e56` |
+| `design/assets/ruleta-r05-ruleta.css` | `f6d8b904d721ca630d720cedc083be3c5b19852f3129b6f7989834ceabd84031` |
+| `design/assets/ruleta-r05-ruleta.js` | `f573d132489f9e8e521fa56e1ae313ea76b4310999c8bc33cebca3b55ced88dc` |
+| `design/prototypes/ruleta-r05-dispositivos.html` | `6c737cd65eb7b620ff39efb7619b20a42ec67522bfd28ad46ce3dfd0378c5036` |
+| `design/prototypes/ruleta-r05-panel-en.html` | `b46186687ae161d118dd77fd496b6361b47f284c49e897c23c95e6ffdc7fbdb9` |
+| `design/prototypes/ruleta-r05-panel.html` | `ac954b5c285b7f883750366b25d452b4ad4877d42255d12a1568ddb051ec7f7c` |
+| `design/prototypes/ruleta-r05-ruleta-en.html` | `46229dbeb86a15053b43f64729c5026d48cfa0df5e44f8712451b8da05ac4257` |
+| `design/prototypes/ruleta-r05-ruleta.html` | `c38438449eb7f5091d59974bc31548aacdac321b09f9037647ef28c6c06eaef8` |
+
+Verificación del prototipo en `design/reviews/ruleta-r05-checks.json`: 8820 comprobaciones en
+Chromium, Firefox y WebKit más los ajustes posteriores (4620 de maquetación con tres tamaños de
+texto, 666 de la tarjeta centrada, 294 sin ml en la tienda y 216 del pie), todas sin fallos. No se
+probaron dispositivos físicos. El propietario aprueba también el módulo `prizes`
+(`docs/ARCHITECTURE.md`, 10 de diciembre de 2026) y se integra en `/[locale]/prize-wheel` y
+`/[locale]/admin/prize-wheel`. Verificación de la implementación:
+[498 comprobaciones de punta a punta](../design/reviews/ruleta-implementacion-checks.json) sin
+fallos en Chromium, Firefox y WebKit, con servidores y base temporales.
+
+## Retiro de Productos del panel — aprobado, 10 de diciembre de 2026
+
+El propietario pide eliminar Productos del panel porque Inventario ya realiza sus acciones. Se
+quita el enlace del menú lateral y las páginas de Productos; `/admin` y el inicio de sesión
+abren Inventario. El resto del panel no cambia de aspecto. Cumple lo previsto en Inventario
+unificado R05 (retirar Productos cuando la cobertura estuviera completa).
+
+## Filtros R01 y lista de Perfumes completos — aprobado, 10 de diciembre de 2026
+
+El propietario pide un botón de filtros, botones de filtro simétricos y la lista de Perfumes
+completos en tarjetas como las de Decants, con el detalle a la derecha en computador y bajo la
+tarjeta en celular. Elige aplicar los filtros en Decants y Perfumes completos. Revisa la
+[revisión por dispositivo](../design/prototypes/filtros-r01-dispositivos.html) y aprueba:
+
+- Buscador con botón «Filtros» del mismo alto y contador de opciones elegidas; panel plegable
+  con Familia y Público en dos columnas desde 34rem de ancho del formulario, botones de igual
+  ancho (fila de cuatro o dos por dos), orden y «Más filtros». Escape cierra el panel.
+- Perfumes completos conserva el carrusel R05 y añade la lista de tarjetas. Desde 840 px la
+  lista pasa a la izquierda y el detalle aparece a la derecha; en pantallas más estrechas se abre
+  bajo la tarjeta (patrón de Decants R06). Elegir una tarjeta gira también el carrusel.
+- Etiqueta «Agotado» de las tarjetas arriba a la derecha, sin tapar el nombre, y tarjetas de
+  igual altura por fila. Sustituye la posición bajo el precio de la variante D del 6 de
+  diciembre; el resto de la variante D no cambia.
+
+Huellas aprobadas:
+
+| Archivo | SHA-256 |
+|---|---|
+| `design/prototypes/filtros-r01-completos-en.html` | `b13d127c9d158178b71ec80ec7a8793d0c864bbc7e006a743b94b22b5e9f43f6` |
+| `design/prototypes/filtros-r01-completos.html` | `8d8aa426dc26bb7d05657e489fa478e7d3516c0fb967e77fbc065884ecf64339` |
+| `design/prototypes/filtros-r01-decants-en.html` | `d249219ca243191234eee4a9d745558f17f1d87de72070fb99348bf9b2e08935` |
+| `design/prototypes/filtros-r01-decants.html` | `28e7842a28f32953103a15a8c694b7fe652566ba19d73eadfed7b268a7507b50` |
+| `design/prototypes/filtros-r01-dispositivos.html` | `b65a021db13b0c22138da46ddf0bac527fe5170dc6363c041b7e68f74be2c9a1` |
+| `design/assets/filtros-r01-simulacion.js` | `010c5f73b5176b95ee0f23701fb26b34da8a46f0491a5c92ec7d3a17ffe590fc` |
+| `design/assets/filtros-r01-tienda.css` | `36127c0fc34ab9f50c744efb162d76541b571094377171b0bf5db510fbb0b46a` |
+| `design/assets/filtros-r01-decants.js` | `b53b45ed349582296cdb507cf559a50471827c1e17c3a4354e86c54e25fb647c` |
+| `design/assets/filtros-r01-completos.js` | `46b2217f17913de457d016169da98f603b0a9e9c74f3e08904882a1c23ec447e` |
+
+Verificación del prototipo: 702 comprobaciones en Chromium, Firefox y WebKit sin fallos (dos
+páginas, ES/EN, texto muy grande, 13 anchos de 320 a 3840 px, lista, filtros abiertos y perfume
+elegido; sin desbordes, botones de igual ancho, filas simétricas, detalle según el ancho,
+etiqueta sin tapar el nombre, sin errores ni recursos faltantes). No se probaron dispositivos
+físicos.
+
 ## Avisos de Inventario según CART_REQUIRES_STOCK — aprobado, 7 de diciembre de 2026
 
 El propietario aprueba que la visibilidad de perfumes completos dependa de

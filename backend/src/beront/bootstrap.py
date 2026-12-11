@@ -21,6 +21,8 @@ from beront.modules.media.infrastructure.repositories import SqlMediaRepository
 from beront.modules.orders.application.manage_orders import OrderService
 from beront.modules.orders.infrastructure.mailer import BackgroundMailer, SmtpMailer
 from beront.modules.orders.infrastructure.repositories import SqlOrderRepository
+from beront.modules.prizes.application.prize_wheel import PrizeService
+from beront.modules.prizes.infrastructure.repositories import SqlPrizeRepository
 from beront.shared.infrastructure.database import SqlUnitOfWork, make_database
 
 
@@ -39,6 +41,7 @@ class Container:
     featured: FeaturedMessages
     orders: OrderService
     sheets: ProductSheetService
+    prizes: PrizeService
 
 
 def build_container(settings, mailer=None):
@@ -53,6 +56,7 @@ def build_container(settings, mailer=None):
             "media": SqlMediaRepository,
             "commerce": SqlCommerceRepository,
             "orders": SqlOrderRepository,
+            "prizes": SqlPrizeRepository,
         },
     )
     storage = LocalImageStorage(settings.storage_root)
@@ -78,4 +82,5 @@ def build_container(settings, mailer=None):
             settings.frontend_origin,
         ),
         ProductSheetService(factory),
+        PrizeService(factory, commerce.whatsapp_number),
     )
