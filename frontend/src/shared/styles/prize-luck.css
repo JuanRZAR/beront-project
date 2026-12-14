@@ -258,13 +258,6 @@ html[data-contrast="high"] .home-slide-luck .luck-copy h2 em {
     box-shadow: 0 0 0 1rem rgb(184 165 138 / 0);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .home-slide-luck *,
-  .home-slide-luck *::before,
-  .home-slide-luck *::after {
-    animation: none !important;
-  }
-}
 @container home (max-width: 839px) {
   .luck-copy {
     justify-items: center;

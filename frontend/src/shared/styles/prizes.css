@@ -566,17 +566,6 @@ html[data-contrast="high"] .prize-odds,
 html[data-contrast="high"] .prize-field input {
   border-color: var(--white);
 }
-@media (prefers-reduced-motion: reduce) {
-  .reel.is-idle .reel-track {
-    animation: none;
-  }
-  .reel-track {
-    transition: none;
-  }
-  .prize-spinning {
-    animation: none;
-  }
-}
 /* Monitores grandes y televisores: se amplía el contenido para leerlo a distancia. */
 @media (min-width: 2400px) {
   .prize-inner {
@@ -722,12 +711,6 @@ html[data-contrast="high"] .prize-field input {
   }
   .prize-reveal-eyebrow {
     grid-column: 1 / -1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .prize-reveal[open],
-  .prize-reveal[open] .prize-reveal-photo img {
-    animation: none;
   }
 }
 .prize-step[data-step="result"] {

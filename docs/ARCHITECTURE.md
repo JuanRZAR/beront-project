@@ -209,7 +209,8 @@ Por solicitud expresa del propietario, las animaciones están activas por defect
 el sistema operativo indique reducción de movimiento. Solo «Reducir animaciones» en el
 panel de accesibilidad aplica `data-motion="reduce"`; la elección se conserva en
 `beront.a11y.v1`. Desmarcarla o restablecer las preferencias recupera el movimiento.
-CSS y TypeScript comparten esta decisión sin consultar `prefers-reduced-motion`.
+CSS y TypeScript comparten esta decisión sin consultar `prefers-reduced-motion`, también en
+la ruleta de premios; `tests/unit/motion.test.ts` lo comprueba en todo `frontend/src`.
 Los controles de pausa y navegación manual del carrusel conservan su funcionamiento.
 Esta decisión sustituye la dependencia del sistema descrita en aprobaciones anteriores;
 no cambia las vistas aprobadas, las capas, el stack ni las dependencias.
@@ -1089,10 +1090,27 @@ No añadir comentarios narrativos, históricos o que repitan el código.
 No explicar en comentarios que un cambio se hizo por una petición o un bug.
 
 ## 5. Git
-No ejecutar commit, push, merge, creación de ramas ni operaciones que
-modifiquen el historial o el remoto sin solicitud explícita del propietario.
+Ejecutar solo comandos Git de lectura: status, diff, log, show, blame y listados de
+ramas o remotos.
+No ejecutar comandos que modifiquen el repositorio, el historial o el remoto: add, commit,
+push, pull, fetch, merge, rebase, reset, restore, checkout, switch, stash, tag ni creación
+o borrado de ramas. Tampoco crear, modificar ni fusionar PR con gh u otras herramientas.
 No inicializar Git ni usar generadores que lo hagan automáticamente.
 Crear los .gitignore aprobados no autoriza otras operaciones de Git.
+
+Cuando haya cambios por subir, guiar al propietario paso a paso en GitHub Desktop, con una
+rama y un PR; nunca directamente a main:
+1. Revisar con comandos de lectura la rama actual y los archivos modificados; avisar si hay
+   secretos, temporales o cambios ajenos a la tarea.
+2. Actualizar main (Fetch origin y Pull origin) y crear la rama desde main (Current branch,
+   New branch), con un nombre propuesto. Si hay cambios sin confirmar, llevarlos a la rama nueva.
+3. Indicar qué archivos marcar en Changes y proponer el resumen y la descripción del commit.
+4. Confirmar con Commit y subir con Publish branch (o Push origin si la rama ya existe).
+5. Abrir el PR hacia main con Create Pull Request (Preview Pull Request), con título y
+   descripción propuestos.
+6. Esperar las comprobaciones de GitHub Actions y fusionar en GitHub solo si pasan.
+   Recordar que fusionar en main despliega en producción.
+7. Después de fusionar, volver a main, actualizarla con Pull origin y borrar la rama.
 
 ## 6. Archivos temporales
 Eliminar al terminar los scripts, pruebas exploratorias y datos temporales

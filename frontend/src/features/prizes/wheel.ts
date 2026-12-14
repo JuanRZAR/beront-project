@@ -1,3 +1,4 @@
+import { reducedMotion } from "../../shared/components/motion";
 import { api } from "../../shared/http/client";
 import { ApiError } from "../../shared/http/errors";
 import {
@@ -53,14 +54,6 @@ function start(root: HTMLElement) {
       timeZone: "America/Guayaquil",
     });
   const familyLabel = (family: Family) => labels[family] ?? family;
-  const reduced = () => {
-    const motion = document.documentElement.dataset.motion;
-    return (
-      motion === "reduce" ||
-      (motion !== "full" &&
-        matchMedia("(prefers-reduced-motion: reduce)").matches)
-    );
-  };
 
   const track = $("[data-reel-track]");
   const reel = $("[data-reel]");
@@ -94,7 +87,7 @@ function start(root: HTMLElement) {
     reel.classList.add("is-idle");
     winnerIndex = -1;
     targetIndex = -1;
-    drift.hidden = reduced() || !list.length;
+    drift.hidden = reducedMotion() || !list.length;
   }
   function setDrift(paused: boolean) {
     reel.classList.toggle("is-paused", paused);
@@ -240,7 +233,7 @@ function start(root: HTMLElement) {
     $("[data-result-title]").focus({ preventScroll: true });
     $(".prize-stage").scrollIntoView({
       block: "start",
-      behavior: reduced() ? "auto" : "smooth",
+      behavior: reducedMotion() ? "auto" : "smooth",
     });
     const values = { brand: prize.brand, name: prize.name };
     say(fillText(fresh ? T.prizeAnnounceWon! : T.prizeAnnounceUsed!, values));
@@ -264,7 +257,7 @@ function start(root: HTMLElement) {
     });
     $<HTMLAnchorElement>("[data-reveal-link]").href =
       `/${locale}/products/${encodeURIComponent(prize.slug)}`;
-    revealBox.classList.toggle("is-instant", reduced());
+    revealBox.classList.toggle("is-instant", reducedMotion());
     revealBox.showModal();
     $("[data-reveal-name]").focus();
   }
@@ -319,7 +312,7 @@ function start(root: HTMLElement) {
     say(T.prizeSpinning!);
     const index = strip(record.prize!);
     const x = aim(index);
-    const quick = reduced();
+    const quick = reducedMotion();
     let done = false;
     const end = () => {
       if (done) return;
@@ -381,7 +374,7 @@ function start(root: HTMLElement) {
   );
   window.addEventListener("beront:a11y", () => {
     if (reel.classList.contains("is-idle"))
-      drift.hidden = reduced() || !showcase.length;
+      drift.hidden = reducedMotion() || !showcase.length;
   });
   idle();
   step("code");
