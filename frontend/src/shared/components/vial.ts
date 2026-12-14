@@ -1,3 +1,4 @@
+import { lightPhoto } from "../http/photos";
 export type Rgb = [number, number, number];
 export const FALLBACK: Rgb = [184, 165, 138];
 export const levelFor = (volume: number, largest: number) =>
@@ -76,7 +77,7 @@ export function photoColor(url: string | null): Promise<Rgb> {
     const img = new Image();
     img.onload = () => resolve(averageColor(img) ?? FALLBACK);
     img.onerror = () => resolve(FALLBACK);
-    img.src = url;
+    img.src = lightPhoto(url);
   });
 }
 export const css = (color: Rgb, alpha?: number) =>

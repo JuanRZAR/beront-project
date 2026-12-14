@@ -1,4 +1,5 @@
 import { reducedMotion } from "../../shared/components/motion";
+import { NEEDS_ORIGINAL } from "../../shared/http/photos";
 
 const root = document.querySelector<HTMLElement>("[data-home-carousel]");
 if (root) {
@@ -96,5 +97,17 @@ if (root) {
   document.addEventListener("visibilitychange", schedule);
   document.addEventListener("close", schedule, true);
   window.addEventListener("beront:a11y", schedule);
+  const centers = root.querySelectorAll<HTMLSourceElement>(
+    ".home-bottle-center source",
+  );
+  const fitPhotos = () => {
+    const media = document.documentElement.dataset.text
+      ? NEEDS_ORIGINAL.homeLargeText
+      : NEEDS_ORIGINAL.home;
+    for (const source of centers)
+      if (source.media !== media) source.media = media;
+  };
+  window.addEventListener("beront:a11y", fitPhotos);
+  fitPhotos();
   schedule();
 }

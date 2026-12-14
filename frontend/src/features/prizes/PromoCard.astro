@@ -31,26 +31,35 @@ const Title = heading;
     </span>
   </div>
   <div class="menu-promo-text">
-    <p class="menu-promo-eyebrow">{t("prizePromo")}</p>
-    <Title class="menu-promo-title" id={id}>
+    {!dismiss && <p class="menu-promo-eyebrow">{t("prizePromo")}</p>}
+    <Title
+      class="menu-promo-title"
+      id={id}
+      tabindex={dismiss ? -1 : undefined}
+      autofocus={dismiss}
+    >
       {`${t("prizePromoTitle")} `}
       <em>{t("prizePromoEmphasis")}</em>
     </Title>
-    <p class="menu-promo-lead">{t("prizePromoLead")}</p>
-    <ol class="menu-promo-steps" aria-label={t("prizePromoSteps")}>
-      <li>
-        <Icon name="ticket" />
-        <span>{t("prizePromoStep1")}</span>
-      </li>
-      <li>
-        <Icon name="wheel" />
-        <span>{t("prizePromoStep2")}</span>
-      </li>
-      <li>
-        <Icon name="whatsapp" />
-        <span>{t("prizePromoStep3")}</span>
-      </li>
-    </ol>
+    <p class="menu-promo-lead">
+      {t(dismiss ? "prizePromoShort" : "prizePromoLead")}
+    </p>
+    {!dismiss && (
+      <ol class="menu-promo-steps" aria-label={t("prizePromoSteps")}>
+        <li>
+          <Icon name="ticket" />
+          <span>{t("prizePromoStep1")}</span>
+        </li>
+        <li>
+          <Icon name="wheel" />
+          <span>{t("prizePromoStep2")}</span>
+        </li>
+        <li>
+          <Icon name="whatsapp" />
+          <span>{t("prizePromoStep3")}</span>
+        </li>
+      </ol>
+    )}
     <div class="promo-dialog-actions">
       <a class="menu-promo-cta" href={`/${locale}/prize-wheel`}>
         {t("prizePromoGo")}

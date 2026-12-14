@@ -16,7 +16,7 @@ COPY bd ./bd
 COPY migrations ./migrations
 COPY semillas ./semillas
 COPY alembic.ini ./
-RUN mkdir -p var/uploads var/staging && chown -R 10001:10001 var
+RUN mkdir -p var/uploads var/staging var/previews && chown -R 10001:10001 var
 USER 10001:10001
 EXPOSE 8000
 CMD ["gunicorn", "beront.app:create_app()", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "4", "--timeout", "60", "--graceful-timeout", "15", "--access-logfile", "-", "--no-control-socket"]

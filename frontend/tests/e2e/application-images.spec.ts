@@ -136,7 +136,10 @@ test("las fotografías conservan el alfa y caben sin marcos en las vistas reales
     const photo = page.locator(
       kind === "decants" ? "[data-scene-photo]" : ".cyl-item[data-active] img",
     );
-    await expect(photo).toHaveAttribute("src", imageUrl);
+    await expect(photo).toHaveAttribute(
+      "src",
+      imageUrl.replace(".webp", "-800.webp"),
+    );
     await photo.evaluate((image: HTMLImageElement) => image.decode());
     expect(
       await photo.evaluate((image: HTMLImageElement) => {
@@ -158,7 +161,7 @@ test("las fotografías conservan el alfa y caben sin marcos en las vistas reales
           document.documentElement.dataset.text = large ? "xlarge" : "";
         }, large);
         const geometry = await photo.evaluate((image: HTMLImageElement) => {
-          const box = image.parentElement!;
+          const box = (image.closest("picture") ?? image).parentElement!;
           const a = image.getBoundingClientRect(),
             b = box.getBoundingClientRect();
           const style = getComputedStyle(box),

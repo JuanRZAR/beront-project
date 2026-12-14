@@ -1,5 +1,6 @@
 import { api } from "../../shared/http/client";
-import { FAMILIES, type Perfume } from "./reel";
+import { lightPhoto } from "../../shared/http/photos";
+import { daily, FAMILIES, type Perfume } from "./reel";
 
 // Ventana de la promoción: se abre cada vez que se carga Inicio si no hay otro aviso abierto. Las
 // fotos (un perfume participante por familia) se piden solo al mostrarse o al abrir el menú.
@@ -14,9 +15,7 @@ function pick() {
             perfume.family === family &&
             /^\/media\/[a-f0-9]{32}\.webp$/.test(perfume.image_url),
         );
-        return group.length
-          ? [group[Math.floor(Math.random() * group.length)]!]
-          : [];
+        return daily(group, 1);
       }),
     )
     .catch(() => []);
@@ -33,7 +32,7 @@ async function decorate() {
     art.prepend(
       ...chosen.map((perfume) => {
         const image = document.createElement("img");
-        image.src = perfume.image_url;
+        image.src = lightPhoto(perfume.image_url);
         image.alt = "";
         image.decoding = "async";
         return image;

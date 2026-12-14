@@ -543,7 +543,7 @@ Observaciones operativas:
 ### Controles efectivos
 
 - Debug desactivado; hosts permitidos `localhost`, `127.0.0.1` y `[::1]`.
-- Límite general de 300 solicitudes por minuto; login 5 por 15 minutos y cotización 30 por minuto.
+- Límite general de 300 solicitudes por minuto y ruta; fotos 1800 por minuto, login 5 por 15 minutos y cotización 30 por minuto.
 - Límites en memoria por proceso e IP remota; no son un contador compartido entre varios procesos.
 - JSON de hasta 64 KiB, formularios con límites de memoria y máximo ocho partes.
 - CSRF con vigencia de una hora en login, logout y mutaciones administrativas; cotización pública exenta.

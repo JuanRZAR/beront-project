@@ -19,6 +19,11 @@ test("el Home muestra mensajes reales, enlaces, idiomas y tamaños adaptados", a
   await expect(promo.locator("h2")).toHaveText(
     "Gira la ruleta y gana un decant gratis.",
   );
+  await expect(promo.locator("h2")).toBeFocused();
+  await expect(promo.locator("p")).toHaveText(
+    "Por compras de más de $50 recibes un código para girar.",
+  );
+  await expect(promo.locator("li")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(promo).toBeHidden();
   await page.reload();

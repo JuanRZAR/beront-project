@@ -1423,6 +1423,9 @@ summary {
   right: 8px;
   text-align: center;
 }
+picture {
+  display: contents;
+}
 .product-gallery > img {
   width: 100%;
   height: 550px;

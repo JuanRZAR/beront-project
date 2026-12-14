@@ -21,7 +21,7 @@ export async function proxy(
 ): Promise<Response> {
   if (
     media
-      ? !/^[a-f0-9]{32}\.webp$/.test(path)
+      ? !/^[a-f0-9]{32}(-800)?\.webp$/.test(path)
       : !/^v1\/(catalog|admin|auth|cart|checkout|orders|prize-wheel)(\/|$)/.test(
           path,
         )

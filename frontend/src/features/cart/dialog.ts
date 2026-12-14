@@ -1,3 +1,4 @@
+import { lightPhoto } from "../../shared/http/photos";
 import { ApiError, showError } from "../../shared/http/errors";
 import type { Quote, QuoteLine } from "../../shared/http/contracts";
 import { translate, money, number, type Locale } from "../../shared/i18n";
@@ -144,7 +145,7 @@ function productVisual(line?: QuoteLine) {
     photo.addEventListener("error", () => photo.replaceWith(missing), {
       once: true,
     });
-    photo.src = line.image_url;
+    photo.src = lightPhoto(line.image_url);
     visual.append(photo);
   } else visual.append(missing);
   if (line?.kind === "decant") {

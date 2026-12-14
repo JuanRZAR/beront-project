@@ -50,7 +50,7 @@
 .menu-promo-badge {
   position: absolute;
   top: 0;
-  right: calc(50% - 5.5rem);
+  right: max(0rem, 50% - 5.5rem);
   z-index: 2;
   display: grid;
   place-items: center;
@@ -163,7 +163,7 @@
     height: 6.3rem;
   }
   .menu-promo-badge {
-    right: calc(50% - 4.6rem);
+    right: max(0rem, 50% - 4.6rem);
     width: 2.2rem;
     height: 2.2rem;
   }
@@ -258,6 +258,16 @@ html[data-contrast="high"] .menu-promo-steps li {
   font-size: clamp(1.8rem, 7cqi, 2.6rem);
   font-weight: 500;
 }
+.promo-dialog .menu-promo-title,
+.promo-dialog .menu-promo-lead {
+  text-wrap: balance;
+}
+.promo-dialog .menu-promo-lead {
+  font-size: 1.05rem;
+}
+.promo-dialog .menu-promo-text {
+  gap: 1rem;
+}
 .promo-dialog-close {
   position: absolute;
   top: 0.5rem;
@@ -268,6 +278,10 @@ html[data-contrast="high"] .menu-promo-steps li {
 .promo-dialog :focus-visible {
   outline: 3px solid var(--champagne);
   outline-offset: 3px;
+}
+/* El título recibe el foco inicial de la ventana; los controles conservan el foco visible. */
+.promo-dialog .menu-promo-title:focus {
+  outline: none;
 }
 .promo-dialog-actions {
   display: flex;

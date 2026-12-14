@@ -156,6 +156,7 @@ const prizes: Record<"es" | "en", Record<string, string>> = {
     prizePromoEmphasis: "un decant gratis.",
     prizePromoLead:
       "Por compras de más de $50 te enviamos un código para girar una vez. Puede tocarte cualquier perfume del catálogo: árabes, de diseñador o de nicho.",
+    prizePromoShort: "Por compras de más de $50 recibes un código para girar.",
     prizePromoSteps: "Cómo participar",
     prizePromoStep1: "Compra más de $50",
     prizePromoStep2: "Gira con tu código",
@@ -328,6 +329,7 @@ const prizes: Record<"es" | "en", Record<string, string>> = {
     prizePromoEmphasis: "a free decant.",
     prizePromoLead:
       "Orders over $50 come with a code to spin once. You could win any perfume in the catalog: Arabic, designer or niche.",
+    prizePromoShort: "Orders over $50 come with a code to spin.",
     prizePromoSteps: "How to take part",
     prizePromoStep1: "Order over $50",
     prizePromoStep2: "Spin with your code",

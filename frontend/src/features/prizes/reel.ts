@@ -1,3 +1,4 @@
+import { lightPhoto } from "../../shared/http/photos";
 export type Family = "arabic" | "designer" | "niche";
 export interface Perfume {
   slug: string;
@@ -37,6 +38,36 @@ export function mix(pool: Perfume[], count: number) {
   return result;
 }
 
+const DAILY_PER_FAMILY = 6;
+const today = () =>
+  Date.parse(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Guayaquil",
+    }).format(),
+  ) / 86_400_000;
+function hash(text: string) {
+  let value = 2166136261;
+  for (const char of text)
+    value = Math.imul(value ^ char.codePointAt(0)!, 16777619);
+  return value >>> 0;
+}
+
+// Franja fija durante el día para que el navegador reutilice las fotos. Cada bloque lleva un
+// perfume de cada familia y el comienzo avanza a diario, así todos se exhiben por turnos. Una
+// franja corta es siempre el comienzo de una más larga del mismo día.
+export function daily(pool: Perfume[], count: number, day = today()) {
+  const groups = FAMILIES.map((family) =>
+    pool
+      .filter((perfume) => perfume.family === family)
+      .sort((a, b) => hash(a.slug) - hash(b.slug)),
+  ).filter((group) => group.length);
+  const start = day * DAILY_PER_FAMILY;
+  return Array.from({ length: groups.length ? count : 0 }, (_, index) => {
+    const group = groups[(index + day) % groups.length]!;
+    return group[(start + Math.floor(index / groups.length)) % group.length]!;
+  });
+}
+
 export function card(perfume: Perfume, familyLabel: string) {
   const item = document.createElement("li");
   item.className = "reel-card";
@@ -45,7 +76,7 @@ export function card(perfume: Perfume, familyLabel: string) {
   const photo = document.createElement("span");
   photo.className = "reel-photo";
   const image = document.createElement("img");
-  image.src = perfume.image_url;
+  image.src = lightPhoto(perfume.image_url);
   image.alt = "";
   image.decoding = "async";
   photo.append(image);

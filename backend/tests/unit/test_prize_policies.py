@@ -69,6 +69,17 @@ def test_missing_families_share_their_odds_proportionally():
     assert draw(zero, {"arabic": [], "designer": ["d1"], "niche": ["n1"]}, random.Random(1)) is None
 
 
+def test_every_eligible_perfume_can_win():
+    groups = {
+        "arabic": [f"a{index}" for index in range(40)],
+        "designer": [f"d{index}" for index in range(56)],
+        "niche": [f"n{index}" for index in range(33)],
+    }
+    rng = random.Random(11)
+    won = {draw(ODDS, groups, rng)[1] for _ in range(20_000)}
+    assert won == {name for names in groups.values() for name in names}
+
+
 def test_draw_keeps_the_configured_odds():
     groups = {"arabic": ["a1", "a2"], "designer": ["d1"], "niche": ["n1", "n2", "n3"]}
     rng = random.Random(7)

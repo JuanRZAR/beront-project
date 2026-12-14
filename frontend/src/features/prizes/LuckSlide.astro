@@ -1,6 +1,7 @@
 ---
 import Icon from "../../shared/components/Icon.astro";
 import { translate, type Locale } from "../../shared/i18n";
+import { lightPhoto } from "../../shared/http/photos";
 import type { Perfume } from "./reel";
 import "../../shared/styles/prize-luck.css";
 
@@ -41,7 +42,7 @@ const loop = [...photos, ...photos];
       <ol class="luck-track">
         {loop.map((perfume) => (
           <li>
-            <img src={perfume.image_url} alt="" decoding="async" />
+            <img src={lightPhoto(perfume.image_url)} alt="" decoding="async" />
           </li>
         ))}
       </ol>
@@ -49,7 +50,11 @@ const loop = [...photos, ...photos];
         <ol class="luck-track">
           {loop.map((perfume) => (
             <li>
-              <img src={perfume.image_url} alt="" decoding="async" />
+              <img
+                src={lightPhoto(perfume.image_url)}
+                alt=""
+                decoding="async"
+              />
             </li>
           ))}
         </ol>
