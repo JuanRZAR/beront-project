@@ -57,7 +57,7 @@ def create_app(settings=None, mailer=None):
     )
     app.extensions["beront_limiter"] = limiter
     app.register_blueprint(identity_blueprint(limiter))
-    app.register_blueprint(catalog_blueprint())
+    app.register_blueprint(catalog_blueprint(limiter))
     app.register_blueprint(inventory_blueprint())
     app.register_blueprint(media_blueprint())
     app.register_blueprint(commerce_blueprint())

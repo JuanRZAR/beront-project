@@ -1,28 +1,38 @@
 ---
 import Bottle from "./BottleIllustration.astro";
 import type { ProductImage } from "../http/contracts";
+import { lightPhoto, NEEDS_ORIGINAL } from "../http/photos";
 import { translate, type Locale } from "../i18n";
 interface Props {
   image?: ProductImage;
   locale: Locale;
   name: string;
   eager?: boolean;
+  view?: "original" | "small" | keyof typeof NEEDS_ORIGINAL;
 }
-const { image, locale, name, eager = false } = Astro.props;
+const { image, locale, name, eager = false, view = "original" } = Astro.props;
 const valid = image && /^\/media\/[a-f0-9]{32}\.webp$/.test(image.url);
+const original =
+  view === "original" || view === "small" ? undefined : NEEDS_ORIGINAL[view];
+const photo = valid && {
+  src: view === "original" ? image.url : lightPhoto(image.url),
+  alt: (locale === "en" ? image.alt_en || image.alt_es : image.alt_es) || name,
+  loading: eager ? ("eager" as const) : ("lazy" as const),
+  decoding: "async" as const,
+  width: "500",
+  height: "600",
+};
 ---
 
-{valid ? (
-  <img
-    src={image!.url}
-    alt={
-      (locale === "en" ? image!.alt_en || image!.alt_es : image!.alt_es) || name
-    }
-    loading={eager ? "eager" : "lazy"}
-    decoding="async"
-    width="500"
-    height="600"
-  />
+{photo ? (
+  original ? (
+    <picture>
+      <source srcset={image!.url} media={original} />
+      <img {...photo} />
+    </picture>
+  ) : (
+    <img {...photo} />
+  )
 ) : (
   <div class="image-fallback">
     <>

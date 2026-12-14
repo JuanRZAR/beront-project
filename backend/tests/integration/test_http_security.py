@@ -95,6 +95,17 @@ def test_prize_wheel_check_and_spin_share_one_rate_limit(settings):
     app.extensions["beront"].engine.dispose()
 
 
+def test_photos_have_their_own_higher_rate_limit(settings):
+    app = create_app(replace(settings, rate_limits=True))
+    client = app.test_client()
+    photo = f"/media/{'a' * 32}.webp"
+    assert {client.get(photo).status_code for _ in range(1800)} == {404}
+    assert client.get(photo).status_code == 429
+    assert {client.get("/").status_code for _ in range(300)} == {200}
+    assert client.get("/").status_code == 429
+    app.extensions["beront"].engine.dispose()
+
+
 def test_root_reports_api_ready_and_version(client):
     response = client.get("/")
     assert response.status_code == 200

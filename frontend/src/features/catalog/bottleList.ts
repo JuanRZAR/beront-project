@@ -1,3 +1,4 @@
+import { photoFor } from "../../shared/http/photos";
 import { parsePerfume, type Perfume } from "./perfume";
 import { addVariant } from "./summary";
 import { bindInlineScene } from "./inline";
@@ -111,7 +112,7 @@ export function bindBottleList(
     window.setTimeout(
       () => {
         if (perfume.image) {
-          photo.src = perfume.image.url;
+          photo.src = photoFor(perfume.image.url, "scene");
           photo.alt = perfume.image.alt;
         }
         photo.hidden = !perfume.image;

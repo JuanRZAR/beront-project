@@ -25,7 +25,7 @@ from beront.modules.catalog.presentation.serializers import (
 )
 from beront.modules.identity.domain.policies import PERMISSIONS
 from beront.modules.identity.presentation.decorators import require_auth, require_permission
-from beront.shared.domain.errors import DomainError, Unauthorized
+from beront.shared.domain.errors import DomainError, NotFound, Unauthorized
 from beront.shared.presentation.schemas import VersionBody, json_body, query_body
 
 REPEATABLE = (
@@ -44,7 +44,7 @@ def services():
     return current_app.extensions["beront"]
 
 
-def make_blueprint():
+def make_blueprint(limiter):
     bp = Blueprint("catalog", __name__)
 
     @bp.get("/api/v1/catalog/products")
@@ -215,23 +215,33 @@ def make_blueprint():
         services().catalog.delete_image(identifier, data["version"], g.admin.id, g.request_id)
         return "", 204
 
+    # One page asks for about 24 photos, and every revalidation counts as a request.
     @bp.get("/media/<filename>")
+    @limiter.limit("1800 per minute")
     def media(filename):
-        path = services().storage.path(filename)
-        private = False
-        if session.get("sid"):
-            try:
-                services().identity.authenticate(session["sid"])
-                private = "catalog:read_private" in PERMISSIONS
-            except Unauthorized:
-                session.clear()
-        services().media.visible(filename, private=private)
+        storage = services().storage
+        original = storage.original(filename)
+        path = storage.path(original)
+        public = True
+        try:
+            services().media.visible(original)
+        except NotFound:
+            public = False
+            private = False
+            if session.get("sid"):
+                try:
+                    services().identity.authenticate(session["sid"])
+                    private = "catalog:read_private" in PERMISSIONS
+                except Unauthorized:
+                    session.clear()
+            services().media.visible(original, private=private)
+        if filename != original:
+            path = storage.preview(original)
         if not path.is_file():
-            from beront.shared.domain.errors import NotFound
-
             raise NotFound()
         response = send_file(path, mimetype="image/webp", conditional=True)
-        response.headers["Cache-Control"] = "private, no-store"
+        # Public photos are revalidated on every use, so hiding a product applies at once.
+        response.headers["Cache-Control"] = "private, no-cache" if public else "private, no-store"
         return response
 
     return bp

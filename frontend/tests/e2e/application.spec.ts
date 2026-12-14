@@ -138,7 +138,7 @@ test("gestión real, inventario, imágenes y carrito sin reservar", async ({
   await expect(page.locator("[data-scene-price]")).toHaveText("$9.99");
   await expect(page.locator("[data-scene-photo]")).toHaveAttribute(
     "src",
-    /^\/media\/[a-f0-9]{32}\.webp$/,
+    /^\/media\/[a-f0-9]{32}-800\.webp$/,
   );
   await page.goto("/es/catalog/full-bottles?q=" + encodeURIComponent(name));
   await expect(page.locator(".cyl-item")).toHaveCount(1);

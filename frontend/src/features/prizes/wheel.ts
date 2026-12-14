@@ -3,7 +3,7 @@ import { ApiError } from "../../shared/http/errors";
 import {
   CODE_PATTERN,
   fill,
-  mix,
+  daily,
   normalizeCode,
   type Family,
   type Perfume,
@@ -86,7 +86,7 @@ function start(root: HTMLElement) {
     root.dataset.state = name;
   }
   function idle() {
-    const list = mix(showcase, 18);
+    const list = daily(showcase, 18);
     fill(track, [...list, ...list], familyLabel);
     track.style.transition = "none";
     track.style.transform = "";
@@ -106,7 +106,7 @@ function start(root: HTMLElement) {
     drift.querySelector<HTMLElement>("[data-icon-play]")!.hidden = !paused;
   }
   function strip(prize: Prize) {
-    const list = mix(showcase, 64);
+    const list = daily(showcase, 64);
     while (list.length < 60) list.push(prize);
     const index = Math.min(54, list.length - 1);
     list[index] = prize;

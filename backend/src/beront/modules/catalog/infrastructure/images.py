@@ -1,6 +1,8 @@
 import hashlib
 import io
+import logging
 import re
+import shutil
 import threading
 import warnings
 from uuid import uuid4
@@ -13,6 +15,8 @@ MAX_PIXELS = 12_500_000
 # Decoding holds roughly 14-32 MB per megapixel; one image at a time bounds the peak.
 PROCESSING = threading.Lock()
 BOTTLE_HEIGHT = 1200
+PREVIEW_HEIGHT = 800
+PREVIEW_NAME = re.compile(rf"([a-f0-9]{{32}})-{PREVIEW_HEIGHT}\.webp")
 
 
 def prepare_bottle(image):
@@ -26,17 +30,22 @@ def prepare_bottle(image):
             raise DomainError("IMAGE_EMPTY", "La fotografía es completamente transparente.")
         result = result.crop(box)
     if result.height > BOTTLE_HEIGHT:
-        size = (max(1, round(result.width * BOTTLE_HEIGHT / result.height)), BOTTLE_HEIGHT)
-        if alpha:
-            result = result.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
-        else:
-            result = result.resize(size, Image.LANCZOS)
+        result = scale(result, BOTTLE_HEIGHT)
     return result, alpha
+
+
+def scale(image, height):
+    """Resize weighting by alpha so transparent edges keep no halo."""
+    size = (max(1, round(image.width * height / image.height)), height)
+    if image.mode == "RGBA":
+        return image.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
+    return image.resize(size, Image.LANCZOS)
 
 
 class LocalImageStorage:
     def __init__(self, root):
         self.uploads, self.staging = root / "uploads", root / "staging"
+        self.previews = root / "previews"
         self.uploads.mkdir(parents=True, exist_ok=True)
         self.staging.mkdir(parents=True, exist_ok=True)
 
@@ -96,8 +105,43 @@ class LocalImageStorage:
             raise NotFound()
         return self.uploads / filename
 
+    def original(self, filename):
+        """Map a preview name to its original photo; any other name is returned as is."""
+        match = PREVIEW_NAME.fullmatch(filename)
+        return match.group(1) + ".webp" if match else filename
+
+    def preview(self, filename):
+        """Lossless copy for small displays, created once; the original when it would not help."""
+        original = self.path(filename)
+        target = self.previews / f"{original.stem}-{PREVIEW_HEIGHT}.webp"
+        if target.is_file() or not original.is_file():
+            return target if target.is_file() else original
+        temporary = self.staging / (uuid4().hex + ".webp")
+        try:
+            self.previews.mkdir(exist_ok=True)
+            with PROCESSING:
+                if target.is_file():
+                    return target
+                with Image.open(original) as image:
+                    if image.height <= PREVIEW_HEIGHT:
+                        return original
+                    scale(image, PREVIEW_HEIGHT).save(
+                        temporary, "WEBP", lossless=True, quality=80, method=4
+                    )
+                if temporary.stat().st_size >= original.stat().st_size:
+                    shutil.copyfile(original, temporary)
+                temporary.replace(target)
+            return target
+        except OSError:
+            logging.getLogger("beront").error("media.preview_failed")
+            return original
+        finally:
+            temporary.unlink(missing_ok=True)
+
     def delete(self, filename):
-        self.path(filename).unlink(missing_ok=True)
+        original = self.path(filename)
+        original.unlink(missing_ok=True)
+        (self.previews / f"{original.stem}-{PREVIEW_HEIGHT}.webp").unlink(missing_ok=True)
 
     def describe(self, filename):
         path = self.path(filename)

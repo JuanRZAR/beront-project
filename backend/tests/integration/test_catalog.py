@@ -1,8 +1,11 @@
 import io
+import random
 from uuid import uuid4
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageChops
+
+from beront.modules.catalog.infrastructure.images import scale
 
 
 def test_public_filters_apply_to_same_variant(client, sample):
@@ -306,6 +309,99 @@ def test_image_upload_visibility_edit_delete(app, client, auth, sample):
     assert app.test_client().get(image["url"]).status_code == 404
     assert client.get(image["url"], buffered=True).status_code == 200
     assert len(list(app.extensions["beront"].storage.uploads.iterdir())) == 1
+
+
+def bottle_payload(height=1100):
+    rng = random.Random(4)
+    image = Image.new("RGBA", (140, height))
+    noise = Image.frombytes("RGBA", (20, 110), bytes(rng.randrange(256) for _ in range(8800)))
+    image.paste(noise.resize((120, height - 20), Image.BICUBIC), (10, 10))
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    buffer.seek(0)
+    return buffer
+
+
+def test_photo_preview_is_lossless_lighter_and_follows_visibility(app, client, auth, sample):
+    product, _ = sample
+    path = "/api/v1/admin/products/" + str(product.id)
+    upload = client.post(
+        path + "/images", data={"file": (bottle_payload(), "frasco.png")}, headers=auth
+    )
+    assert upload.status_code == 201, upload.json
+    image = upload.json["data"]
+    preview_url = image["url"].replace(".webp", "-800.webp")
+    public = app.test_client()
+    storage = app.extensions["beront"].storage
+    before = public.get(image["url"], buffered=True).data
+    light = public.get(preview_url, buffered=True)
+    assert light.status_code == 200 and light.mimetype == "image/webp"
+    assert public.get(image["url"], buffered=True).data == before
+    with Image.open(io.BytesIO(before)) as original, Image.open(io.BytesIO(light.data)) as small:
+        assert small.height == 800 and small.mode == original.mode
+        assert abs(small.width / 800 - original.width / original.height) < 0.002
+        expected = scale(original.copy(), 800)
+        visible = Image.new("RGBA", small.size, "#0b0b0b")
+        wanted = Image.alpha_composite(visible, expected.convert("RGBA"))
+        assert (
+            ImageChops.difference(
+                wanted, Image.alpha_composite(visible, small.convert("RGBA"))
+            ).getbbox()
+            is None
+        )
+    assert len(light.data) < len(before)
+    created = next(storage.previews.iterdir()).stat().st_mtime_ns
+    public.get(preview_url, buffered=True)
+    assert next(storage.previews.iterdir()).stat().st_mtime_ns == created
+    client.patch(path, json={"version": 2, "published": False}, headers=auth)
+    assert public.get(preview_url).status_code == 404
+    hidden = client.get(preview_url, buffered=True)
+    assert hidden.status_code == 200 and hidden.headers["Cache-Control"] == "private, no-store"
+    storage.delete(image["url"].rsplit("/", 1)[1])
+    assert not list(storage.previews.iterdir())
+    for name in ("a" * 32 + "-400.webp", "a" * 32 + "-800.webp", "../x-800.webp"):
+        assert client.get("/media/" + name).status_code == 404
+
+
+def test_small_photos_and_preview_failures_keep_the_original(
+    app, client, auth, sample, monkeypatch
+):
+    product, _ = sample
+    path = "/api/v1/admin/products/" + str(product.id) + "/images"
+    public = app.test_client()
+    storage = app.extensions["beront"].storage
+    small = client.post(path, data={"file": (image_payload(), "x.png")}, headers=auth)
+    url = small.json["data"]["url"]
+    original = public.get(url, buffered=True).data
+    assert public.get(url.replace(".webp", "-800.webp"), buffered=True).data == original
+    large = client.post(path, data={"file": (bottle_payload(), "y.png")}, headers=auth)
+    url = large.json["data"]["url"]
+    monkeypatch.setattr(storage, "previews", storage.uploads / "missing" / "previews")
+    response = public.get(url.replace(".webp", "-800.webp"), buffered=True)
+    assert response.status_code == 200
+    assert response.data == public.get(url, buffered=True).data
+
+
+def test_public_photos_are_revalidated_and_hidden_at_once(app, client, auth, sample):
+    product, _ = sample
+    path = "/api/v1/admin/products/" + str(product.id)
+    upload = client.post(
+        path + "/images", data={"file": (bottle_payload(), "frasco.png")}, headers=auth
+    )
+    url = upload.json["data"]["url"]
+    public = app.test_client()
+    for target in (url, url.replace(".webp", "-800.webp")):
+        for browser in (public, client):
+            first = browser.get(target, buffered=True)
+            assert first.headers["Cache-Control"] == "private, no-cache"
+            again = browser.get(
+                target, headers={"If-None-Match": first.headers["ETag"]}, buffered=True
+            )
+            assert again.status_code == 304 and not again.data
+            assert again.headers["Cache-Control"] == "private, no-cache"
+    client.patch(path, json={"version": 2, "published": False}, headers=auth)
+    cached = {"If-None-Match": first.headers["ETag"]}
+    assert public.get(target, headers=cached).status_code == 404
 
 
 def test_image_limits_and_invalid_payloads(client, auth, sample):

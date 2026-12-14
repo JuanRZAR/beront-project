@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   CODE_PATTERN,
+  daily,
   mix,
   normalizeCode,
   type Family,
@@ -47,6 +48,36 @@ describe("franja de la ruleta", () => {
       new Set(["arabic", "designer"]),
     );
     expect(mix([], 10)).toEqual([]);
+  });
+
+  test("la franja del día es estable y muestra siempre las tres familias", () => {
+    const strip = daily(pool, 64, 20800);
+    expect(daily([...pool].reverse(), 64, 20800)).toEqual(strip);
+    for (const count of [12, 18]) {
+      const short = daily(pool, count, 20800);
+      expect(short).toEqual(strip.slice(0, count));
+      for (const family of ["arabic", "designer", "niche"] as const)
+        expect(short.filter((item) => item.family === family)).toHaveLength(
+          count / 3,
+        );
+    }
+    for (const family of ["arabic", "designer", "niche"] as const)
+      expect(
+        daily(
+          pool.filter((item) => item.family === family),
+          1,
+          20800,
+        )[0],
+      ).toBe(strip.find((item) => item.family === family)!);
+    expect(daily(pool, 18, 20801)).not.toEqual(strip.slice(0, 18));
+    expect(daily([], 12, 20800)).toEqual([]);
+  });
+
+  test("en pocos días se exhiben todos los perfumes", () => {
+    const shown = new Set<string>();
+    for (let day = 20800; day < 20810; day += 1)
+      for (const item of daily(pool, 18, day)) shown.add(item.slug);
+    expect(shown.size).toBe(pool.length);
   });
 
   test("normaliza el código escrito por el cliente", () => {

@@ -13,9 +13,10 @@ import type {
 } from "../../shared/http/contracts";
 import "../../shared/styles/home.css";
 import { isStorefrontLink } from "./storefront";
+import { lightPhoto, NEEDS_ORIGINAL } from "../../shared/http/photos";
 import LuckSlide from "../prizes/LuckSlide.astro";
 import PrizePromo from "../prizes/PrizePromo.astro";
-import { mix, type Perfume } from "../prizes/reel";
+import { daily, type Perfume } from "../prizes/reel";
 
 interface Props {
   locale: Locale;
@@ -60,7 +61,7 @@ try {
 // La ruleta se muestra primero con su diapositiva propia mientras su mensaje esté activo.
 const prize = messages.find((message) => message.slug === "prize-wheel");
 const luckPhotos = prize
-  ? mix(
+  ? daily(
       showcase.filter((perfume) =>
         /^\/media\/[a-f0-9]{32}\.webp$/.test(perfume.image_url),
       ),
@@ -176,14 +177,24 @@ const shortcuts = [
                           ]}
                           data-count={images.length}
                         >
-                          <img
-                            src={image.url}
-                            alt=""
-                            width="500"
-                            height="600"
-                            decoding="async"
-                            loading={index === 0 ? "eager" : "lazy"}
-                          />
+                          <picture>
+                            <source
+                              srcset={image.url}
+                              media={
+                                i === Math.floor(images.length / 2)
+                                  ? NEEDS_ORIGINAL.home
+                                  : NEEDS_ORIGINAL.homeSide
+                              }
+                            />
+                            <img
+                              src={lightPhoto(image.url)}
+                              alt=""
+                              width="500"
+                              height="600"
+                              decoding="async"
+                              loading={index === 0 ? "eager" : "lazy"}
+                            />
+                          </picture>
                         </span>
                       ))
                     ) : (

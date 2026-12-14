@@ -100,6 +100,7 @@ const bottleVariants = (product: Product) =>
               >
                 <span class="cyl-photo">
                   <ProductImage
+                    view="cylinder"
                     image={product.images[0]}
                     locale={locale}
                     name={label(product)}
@@ -172,6 +173,7 @@ const bottleVariants = (product: Product) =>
           {result.data.map((product) => (
             <button type="button" class="cyl-thumb" aria-label={label(product)}>
               <ProductImage
+                view="small"
                 image={product.images[0]}
                 locale={locale}
                 name={label(product)}
@@ -264,6 +266,7 @@ const bottleVariants = (product: Product) =>
                         >
                           <span class="studio-thumb">
                             <ProductImage
+                              view="small"
                               image={product.images[0]}
                               locale={locale}
                               name={label(product)}

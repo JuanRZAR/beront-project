@@ -70,7 +70,8 @@ Contratos:
 Promoción (diseños R07 y R09 aprobados el mismo día): la tarjeta `PromoCard` se muestra en una
 ventana cada vez que se carga Inicio (`PrizePromo` en `HomePage`, sin recordarse entre visitas; no se
 abre si ya hay otro diálogo abierto) y al inicio del menú principal de la tienda (`MainMenu` con
-`promo`). Sus fotos se piden a `/api/v1/prize-wheel/showcase` solo al mostrarse (una por familia).
+`promo`). La ventana lleva solo el título, una frase con la condición y los botones; la explicación en
+pasos queda en el menú. Sus fotos se piden a `/api/v1/prize-wheel/showcase` solo al mostrarse (una por familia).
 Mientras el mensaje `prize-wheel` esté activo, Inicio lo muestra primero con su diapositiva propia
 `LuckSlide` («Prueba tu suerte», textos en `shared/i18n/prizes.ts`, frascos de los participantes) y
 también la ventana; los demás mensajes siguen detrás. Estilos en
@@ -134,6 +135,32 @@ Las verificaciones que dependan de él quedan pendientes hasta que esté disponi
 La regla completa está en el apartado 17 de `AGENTS.md`; los comandos de macOS y VS Code
 están en `docs/LOCAL.md`. Esta decisión sustituye el permiso anterior para iniciar
 servidores temporales de aplicación y pruebas; conserva el aislamiento de datos exigido.
+
+## Fotos ligeras y caché con comprobación, 13 de diciembre de 2026
+
+El propietario autoriza servir versiones ligeras de las fotos sin reducir su nitidez y guardarlas
+en el navegador. Sustituye la decisión anterior de no incorporar derivados al producto y el
+`no-store` de las fotos públicas. No cambian el esquema, las dependencias ni los originales.
+
+- `GET /media/<id>-800.webp`: la misma foto a 800 px de alto, WebP sin pérdida, reducida con el alfa
+  ponderado para no crear halos. `LocalImageStorage.preview` la crea la primera vez que se pide en
+  `var/previews/` y la borra con su original. Se entrega la original si mide 800 px o menos, si la
+  versión no pesa menos o si no se puede crear (registro `media.preview_failed`).
+- `frontend/src/shared/http/photos.ts` concentra la elección. Las miniaturas, la ruleta, la promoción
+  y el carrito usan la ligera. Inicio, el cilindro y la escena seleccionada piden la original cuando
+  la foto ocupa más de 800 píxeles físicos de alto en esa pantalla. La foto principal de la ficha, el
+  premio ampliado y el panel usan siempre la original.
+- Las fotos públicas responden `Cache-Control: private, no-cache` con `ETag`: el navegador las guarda
+  y pregunta en cada uso; sin cambios recibe 304 sin descargar la foto. La visibilidad se comprueba
+  en cada petición, así que ocultar un producto deja de servir su foto al instante.
+- Las fotos que solo puede ver el administrador conservan `private, no-store`.
+- `/media` tiene su propio límite de 1800 solicitudes por minuto e IP. Cada página pide unas 24 fotos
+  y cada comprobación cuenta, así que el límite general de 300 por ruta se agotaba con 12 recargas.
+- La diapositiva, la ventana de la promoción y la tira de la ruleta muestran la selección del día
+  (`daily` en `features/prizes/reel.ts`): la misma hasta medianoche en Guayaquil, con un perfume de
+  cada familia en cada bloque, incluido siempre Nicho, y un comienzo que avanza a diario para exhibir
+  todo el catálogo por turnos. Es solo decorativa: el sorteo sigue en el backend, al azar entre todos
+  los perfumes participantes y con las probabilidades configuradas.
 
 ## Despliegue en el VPS, 15 de noviembre de 2026
 

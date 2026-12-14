@@ -1,3 +1,4 @@
+import { photoFor } from "../../shared/http/photos";
 import { addVariant, bindSummary } from "./summary";
 import { bindLiveFilters } from "./liveFilters";
 import { bindFilterPanels } from "./filterPanel";
@@ -122,7 +123,7 @@ function init(root: HTMLElement) {
     window.setTimeout(
       () => {
         if (perfume.image) {
-          photo.src = perfume.image.url;
+          photo.src = photoFor(perfume.image.url, "scene");
           photo.alt = perfume.image.alt;
           photo.hidden = false;
         } else photo.hidden = true;

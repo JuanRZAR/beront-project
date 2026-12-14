@@ -1,5 +1,18 @@
 # Aprobaciones de diseño
 
+## Ventana de la promoción R10 · versión breve — aprobado, 14 de diciembre de 2026
+
+El propietario pide que la ventana de Inicio sea más concisa y, con la versión breve ya
+integrada en local, pide agregarla al proyecto. Sustituye los textos de la ventana de R07; la tarjeta del menú no cambia.
+
+- Conserva las tres fotos (una por familia), el título, «Ir a la ruleta», «Ahora no» y cerrar.
+- Una sola frase: «Por compras de más de $50 recibes un código para girar.».
+- Sin «Promoción», sin el párrafo largo y sin los tres pasos.
+
+Se revisó directamente en la aplicación, sin prototipo aparte: 13 tamaños, español e inglés, con texto
+al 100 % y al 200 %, en Chromium, Firefox y WebKit; el recorrido con teclado se comprobó aparte. No se probaron
+dispositivos físicos.
+
 ## Diapositiva «Prueba tu suerte» R09 y cinta de marcas recta — aprobado, 10 de diciembre de 2026
 
 El propietario aprueba la [revisión por dispositivo](../design/prototypes/ruleta-r09-dispositivos.html)
