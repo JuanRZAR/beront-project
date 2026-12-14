@@ -297,8 +297,3 @@ html[data-contrast="high"] .menu-promo-steps li {
     justify-content: center;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .promo-dialog[open] {
-    animation: none;
-  }
-}

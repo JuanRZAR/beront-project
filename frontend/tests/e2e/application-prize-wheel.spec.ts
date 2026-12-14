@@ -61,8 +61,13 @@ test("ruleta: el panel genera códigos, el cliente gira una vez y el panel lo ma
   await expect(page.locator("[data-odds-error]")).toBeHidden();
 
   const store = await context.newPage();
-  await store.emulateMedia({ reducedMotion: "reduce" });
   await store.goto("/es/prize-wheel");
+  await store
+    .getByRole("button", { name: "Accesibilidad", exact: true })
+    .click();
+  await store.getByLabel("Reducir animaciones").check();
+  await store.keyboard.press("Escape");
+  await expect(store.locator("[data-reel-drift]")).toBeHidden();
   const code = store.locator("#prize-code");
   await code.fill(first.toLowerCase().replaceAll("-", " "));
   await store.keyboard.press("Enter");
@@ -92,9 +97,16 @@ test("ruleta: el panel genera códigos, el cliente gira una vez y el panel lo ma
   );
 
   // Girar el dispositivo durante la animación no desplaza el premio fuera de la marca.
-  await store.emulateMedia({ reducedMotion: "no-preference" });
+  // La preferencia del dispositivo no apaga el giro; solo lo hace el panel de accesibilidad.
+  await store.emulateMedia({ reducedMotion: "reduce" });
   await store.setViewportSize({ width: 1280, height: 900 });
   await store.goto("/es/prize-wheel");
+  await store
+    .getByRole("button", { name: "Accesibilidad", exact: true })
+    .click();
+  await store.getByRole("button", { name: "Restablecer", exact: true }).click();
+  await store.keyboard.press("Escape");
+  await expect(store.locator("[data-reel-drift]")).toBeVisible();
   await code.fill(second);
   await store.keyboard.press("Enter");
   // El botón late mientras espera, así que se activa con el teclado.

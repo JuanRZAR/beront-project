@@ -1,5 +1,15 @@
 # Memoria del proyecto BÉRONT
 
+## Animaciones de la ruleta y reglas de Git — 14 de diciembre de 2026
+
+La ruleta, su diapositiva y la ventana de la promoción apagaban sus animaciones si el dispositivo
+las tenía desactivadas, contra la decisión del 14 de noviembre. Dejan de consultar
+`prefers-reduced-motion`: solo «Reducir animaciones» del panel de accesibilidad las apaga. La
+prueba unitaria `motion.test.ts` evita que vuelva a ocurrir en cualquier parte del frontend.
+
+El agente solo ejecuta comandos Git de lectura y guía al propietario para subir cambios con rama
+y PR en GitHub Desktop (apartado 5 de `CLAUDE.md`, `AGENTS.md` y `docs/ARCHITECTURE.md`).
+
 ## Perfumes completos según CART_REQUIRES_STOCK — 7 de diciembre de 2026
 
 Producción usa `CART_REQUIRES_STOCK=false` y tras R05 ocultaba los perfumes completos sin
