@@ -3,6 +3,7 @@ import "../styles/global.css";
 import Icon from "../components/Icon.astro";
 import AccessibilityPanel from "../components/AccessibilityPanel.astro";
 import MainMenu from "../components/MainMenu.astro";
+import SocialMeta from "../components/SocialMeta.astro";
 import { translate, type Locale } from "../i18n";
 interface Props {
   locale: Locale;
@@ -23,11 +24,14 @@ const language = (value: string) =>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <SocialMeta title={title} locale={locale} />
     <meta name="robots" content="noindex,nofollow" />
     <title>
       {title} · BÉRONT
     </title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/brand/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
   </head>
   <body
     class:list={[

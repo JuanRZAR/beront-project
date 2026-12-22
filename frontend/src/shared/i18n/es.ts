@@ -14,6 +14,11 @@ export default {
   heroThree: "descubrirla.",
   heroDescription:
     "Encuentra tu próximo perfume en decants o elige su presentación completa.",
+  shareTitle: "BÉRONT · Decants y perfumes en Ecuador",
+  shareDescription:
+    "Decants y perfumes completos árabes, de diseñador y nicho. Envíos con Servientrega a Ecuador continental.",
+  shareImageAlt:
+    "BÉRONT: decants y perfumes completos en Ecuador, junto a un frasco de Xerjoff Erba Pura.",
   search: "Buscar perfume o casa",
   filters: "Filtros",
   clear: "Limpiar",
