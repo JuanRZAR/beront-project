@@ -14,6 +14,11 @@ export default {
   heroThree: "discover it.",
   heroDescription:
     "Find your next fragrance as a decant or choose a full bottle.",
+  shareTitle: "BÉRONT · Perfume decants and full bottles in Ecuador",
+  shareDescription:
+    "Decants and full bottles of Arabic, designer and niche perfumes. Shipping with Servientrega to mainland Ecuador.",
+  shareImageAlt:
+    "BÉRONT: perfume decants and full bottles in Ecuador, next to a Xerjoff Erba Pura bottle.",
   search: "Search fragrance or brand",
   filters: "Filters",
   clear: "Clear",

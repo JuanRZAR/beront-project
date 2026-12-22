@@ -4,6 +4,7 @@ import Icon from "../components/Icon.astro";
 import CartDialog from "../../features/cart/CartDialog.astro";
 import AccessibilityPanel from "../components/AccessibilityPanel.astro";
 import MainMenu from "../components/MainMenu.astro";
+import SocialMeta from "../components/SocialMeta.astro";
 import { catalogOnly, cartEnabled } from "../../features/catalog/storefront";
 import { translate, type Locale } from "../i18n";
 interface Props {
@@ -31,8 +32,8 @@ function languageUrl(language: string) {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <SocialMeta title={title} locale={locale} />
     <meta name="robots" content="noindex,nofollow" />
-    <meta name="description" content={t("heroDescription")} />
     <title>{title} · BÉRONT</title>
     <link
       rel="preload"
@@ -41,7 +42,9 @@ function languageUrl(language: string) {
       type="font/ttf"
       crossorigin
     />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/brand/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
   </head>
   <body class="storefront has-main-menu">
     <a class="skip" href="#main">
